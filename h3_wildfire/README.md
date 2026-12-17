@@ -373,7 +373,7 @@ committed.
 - [`docs/diagrams/`](docs/diagrams/) — rendered model-connection and data-flow
   diagrams (PNG/SVG) plus their Mermaid sources.
 - [`docs/presentation/Pantanal_FireBridge_Phase2.pptx`](docs/presentation/Pantanal_FireBridge_Phase2.pptx)
-  — 8-slide short presentation: cover (user logo + Pantanal collage background),
+  — 8-slide English presentation: cover (user logo + Pantanal collage background),
   what it is, website architecture, interactive features, model workflow, small-
   model training and formulas, BridgeNet innovation formulas, boundaries & demo.
 
