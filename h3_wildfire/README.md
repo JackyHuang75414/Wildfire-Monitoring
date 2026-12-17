@@ -1,6 +1,6 @@
 # H3 Wildfire Monitoring — specialist models, dynamic BridgeNet, local spread and interactive demo
 
-<p align="center"><img src="demo/static/assets/logo.png" alt="Pantanal FireBridge logo: a tuiuiú (jabiru stork) on a bridge over Pantanal wetland water, in Brazilian green, yellow, blue and ember colours" width="120"></p>
+<p align="center"><img src="demo/static/assets/logo.png" alt="Pantanal FireBridge logo: a tuiuiú and fire above a bridge over Pantanal wetland water, in deep green, gold, ember orange and teal" width="120"></p>
 
 A reproducible **H3-grid wildfire detection-risk** pipeline for the eastern
 Pantanal (Brazil), built to be small, interpretable and honest about its
@@ -27,7 +27,7 @@ fork.
 | Static | ESA WorldCover 2021 (10 m), Copernicus DEM GLO-30, OSM roads/places (snapshot 2026) |
 | Models | 7 shallow-LightGBM specialists + non-negative logistic meta; Phase 2: dynamic softmax gate + pooled cross-domain bridge, res-8 kinematic spread |
 | Evaluation | temporal holdout, PR-AUC/ROC-AUC/Brier/loss, top-10% lift, fire season, new/unburned vs continuation, per-day precision@K; Phase 2 bridge ablations, gate slices, what-if and spread self-tests; Phase-1 spatial block reference (BridgeNet holdout not evaluated) |
-| Status | Phase 1 MVP + Phase 2 BridgeNet, local spread engine and interactive Leaflet demo implemented and verified (62/62 Playwright checks) |
+| Status | Phase 1 MVP + Phase 2 BridgeNet, local spread engine and interactive Leaflet demo implemented and verified (Playwright: 62 core checks + optional informational OSM tile row; latest run 63/63) |
 
 ## Data and label definition
 
@@ -271,12 +271,13 @@ confidence, 24 h speculative.
 ### Interactive demo
 
 A local stdlib-HTTP + Leaflet dashboard joins the 2024 risk layer, dynamic
-gate weights, what-if presets, and the spread simulation. It uses a new
-Gemini-generated tuiuiú-on-bridge emblem (header + favicon) and a
-deep-green/river-blue/gold "Field Observatory" visual system; the Detection
-likelihood H3 overlay is drawn at **40% fill opacity** in the normal view (13%
-while spread is active) so the OSM basemap stays visible. Logo options and
-provenance are in [`docs/logo_notes.md`](docs/logo_notes.md).
+gate weights, what-if presets, and the spread simulation. It uses the
+user-supplied circular Pantanal emblem (tuiuiú, fire, bridge and wetland water;
+header + favicon) and a deep-green/river-blue/gold "Field Observatory" visual
+system; the Detection likelihood H3 overlay is drawn at **40% fill opacity** in
+the normal view (13% while spread is active) so the OSM basemap stays visible.
+The topbar is compact (54 px desktop / 86 px mobile, 40 px logo) to leave more
+room for the map. Brand-mark notes are in [`docs/logo_notes.md`](docs/logo_notes.md).
 
 ```bash
 python h3_wildfire/demo/server.py --port 8765 --strict
@@ -291,7 +292,8 @@ ignition with spread animation and isochrones, and persistent HUD disclosures
 fixed / 0.156 single, BridgeNet holdout not evaluated; base rate 0.194%;
 unvalidated spread heuristic). The default ignition is the
 clean unburned cell; the burned top cell is a separate persistence warning.
-The latest Playwright run passed **62/62 checks** with no console/page errors;
+The latest Playwright run passed **63/63 checks** (62 core checks plus the
+optional informational OSM tile-failure row) with no console/page errors;
 see [`demo/verification_report.json`](demo/verification_report.json) and
 [`demo/screenshots/`](demo/screenshots/).
 
@@ -360,8 +362,8 @@ committed.
   burn mask, Dijkstra/isochrones, examples, self-tests and caveats.
 - [`docs/demo_notes.md`](docs/demo_notes.md) — demo API, UI, semantics, Playwright
   verification and screenshots.
-- [`docs/logo_notes.md`](docs/logo_notes.md) — Gemini-generated brand mark,
-  alternatives, Brazilian/Pantanal palette and frontend visual refresh.
+- [`docs/logo_notes.md`](docs/logo_notes.md) — user-supplied circular Pantanal
+  emblem, compact topbar, map-layer opacity and frontend visual identity.
 - [`docs/model_dataflow.md`](docs/model_dataflow.md) — how the seven small models
   connect and how data flows (model-connection and data-flow diagrams in
   [`docs/diagrams/`](docs/diagrams/)).

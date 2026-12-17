@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pantanal FireBridge - detection likelihood &amp; local spread (feasibility demo)</title>
-<link rel="icon" type="image/svg+xml" href="assets/logo.svg">
+<link rel="icon" type="image/png" href="assets/logo.png">
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -13,10 +13,9 @@
   <header id="topbar">
     <div class="brand">
       <div class="brand-mark">
-        <img src="assets/logo.svg" width="50" height="50" alt="Pantanal FireBridge badge: a tuiuiú stork above a wetland bridge">
+        <img src="assets/logo.png" width="40" height="40" alt="Pantanal FireBridge logo: a tuiuiú and fire above a bridge over Pantanal wetland water">
       </div>
       <div class="brand-text">
-        <span class="brand-kicker">Field observatory &middot; Pantanal</span>
         <h1>Pantanal FireBridge</h1>
         <p>BridgeNet detection likelihood <span class="dot-sep">&times;</span> res-8 local spread <span class="dot-sep">&middot;</span> feasibility prototype</p>
       </div>
@@ -50,7 +49,7 @@
       </div>
       <div id="layerPanel" class="glass-panel layer-panel">
         <div class="panel-title"><span>Map layers</span><span class="panel-code">H3 / RES 6</span></div>
-        <label class="check risk-layer-check" title="Detection likelihood polygons use 40% fill opacity so the OSM basemap remains visible."><input type="checkbox" id="layerRisk" checked><span>Detection likelihood <small class="layer-hint">40% opacity</small></span></label>
+        <label class="check risk-layer-check" title="Detection likelihood polygons use 40% fill opacity so the OSM basemap remains visible."><input type="checkbox" id="layerRisk" checked><span>Detection likelihood </span></label>
         <label class="check"><input type="checkbox" id="layerObserved" checked><span>Observed AQUA_M-T</span></label>
         <label class="check"><input type="checkbox" id="layerBurn" checked><span>Recent burn (30 d)</span></label>
         <label class="check"><input type="checkbox" id="layerHoldout"><span>Spatial holdout</span></label>

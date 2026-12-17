@@ -112,4 +112,5 @@ the working environment; not committed). Main guidance and how it was handled:
   included, not new-ignition probability; shows temporal and Phase-1 spatial
   numbers, the 0.194% base rate, the new-ignition heuristic caveat, a persistent
   unvalidated-spread watermark, and failure cases (2024-09-13 false-alarm peak;
-  demo-day misses). Playwright verifies 62/62 checks with no console/page errors.
+  demo-day misses). Playwright verifies the 62 core checks (plus an optional
+  informational OSM tile row) with no console/page errors.

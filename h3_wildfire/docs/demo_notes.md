@@ -42,11 +42,9 @@ python demo/verify_demo.py --base-url http://127.0.0.1:8765/
 | `demo/static/app.js` | Map, risk modes, weights, what-if, spread playback, disclosures |
 | `demo/static/style.css` | Visual system and responsive layout |
 | `demo/static/vendor/leaflet/` | Vendored Leaflet 1.9.4 (no CDN required) |
-| `demo/static/assets/logo.svg` | Selected brand mark (Gemini-generated tuiuiú bridge emblem); header 50 px + favicon |
-| `demo/static/assets/logo.png` | 512 px transparent preview of the selected mark |
-| `demo/static/assets/logo_a.svg`, `logo_c.svg` | Alternative Gemini logo concepts (jaguar/flame; guardian duo) |
-| `demo/verify_demo.py` | Headless Chromium verification (62 checks) |
-| `demo/verification_report.json` | Latest report: 62/62 passed, 0 console/page errors |
+| `demo/static/assets/logo.png` | User-supplied circular Pantanal emblem (tuiuiú, fire, bridge, wetland); 512 px PNG, `border-radius: 50%`, 40 px header + favicon |
+| `demo/verify_demo.py` | Headless Chromium verification (62 core checks + optional informational OSM tile row) |
+| `demo/verification_report.json` | Latest report: 63/63 passed (62 core + OSM info row), 0 console/page errors |
 | `demo/screenshots/` | 10 desktop/mobile screenshots from the latest run |
 
 ## 3. API
@@ -70,11 +68,15 @@ cached per (rounded lat/lon, date, hour, horizon).
 
 - **Brand and visual system:** the interface uses a "Field Observatory" shell
   (deep Pantanal green, river blue, golden highlights, cream paper cards) and
-  a new Gemini-generated circular badge — a tuiuiú standing on a bridge over
-  blue wetland water, golden sun, deep-green field. The badge is shown at 50 px
-  in the header and is the favicon (`assets/logo.svg`); alternatives and the
-  generation note are in [`logo_notes.md`](logo_notes.md). Model logic, API
-  routes, defaults and disclosure wording/numbers were not changed.
+  the user-supplied circular emblem — a tuiuiú and fire above a bridge over
+  teal Pantanal water. The 512 px PNG is cropped to the badge bounds and shown
+  with `border-radius: 50%`; it appears at 40 px in the header and is the
+  favicon (`assets/logo.png`). The earlier generated concept marks were removed.
+  Brand-mark notes are in [`logo_notes.md`](logo_notes.md). The **topbar is
+  compact** (54 px desktop / 86 px mobile; 40 px/34 px logo) after removing the
+  separate kicker line and inlining the date/hour labels; the map gets the
+  reclaimed height. Model logic, API routes, defaults and disclosure
+  wording/numbers were not changed.
 - **Likelihood layer opacity (important):** the H3 "Detection likelihood"
   overlay is drawn at **40% fill opacity** in the normal view, so the OSM
   basemap remains visible beneath the cells; it is dimmed to ~13% while the
@@ -148,8 +150,9 @@ cached per (rounded lat/lon, date, hour, horizon).
 `demo/verify_demo.py` runs headless Chromium against a running server and
 writes `demo/verification_report.json` plus screenshots. The latest run:
 
-- **62/62 checks passed**, 0 console errors, 0 uncaught page errors, 0 failed
-  application requests (OSM tiles excluded).
+- **63/63 checks passed** (62 core checks plus an optional informational OSM
+  tile-failure row added when tiles fail), 0 console errors, 0 uncaught page
+  errors, 0 failed application requests (OSM tiles excluded).
 - Covers: real bridge/spread modes; HUD disclosures; score-view switches;
   persistence/burn warnings; default clean ignition; top-cell ordering; weight
   rows and context cards; all four what-if presets (score changes, `p_fixed`

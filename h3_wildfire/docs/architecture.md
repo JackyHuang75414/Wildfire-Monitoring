@@ -504,15 +504,19 @@ end-to-end workflow, equations and data flow are in
   wind/head arrows, burn/water warnings; evidence/failure-mode card; method
   card. Persistent HUD disclosures include temporal/spatial PR-AUC, base rate,
   active-fire-detection semantics and the unvalidated spread warning.
-- Brand: a Gemini-generated tuiuiú-on-bridge emblem (`demo/static/assets/logo.svg`,
-  50 px header + favicon) in a deep-green/river-blue/gold "Field Observatory"
-  shell. The Detection likelihood H3 layer uses **40% fill opacity** in normal
-  view (13% during spread) so the OSM basemap remains visible; the layer panel
-  and legend label the 40% fill. See `docs/logo_notes.md`.
+- Brand: the user-supplied circular Pantanal emblem (tuiuiú + fire + bridge +
+  wetland water; `demo/static/assets/logo.png`, `border-radius: 50%`) at 40 px
+  in the header (34 px mobile) + favicon, in a deep-green/river-blue/gold
+  "Field Observatory" shell. The compact topbar is 54 px desktop / 86 px mobile
+  (was 77/106 px; separate kicker removed, date/hour labels inlined). The
+  Detection likelihood H3 layer uses **40% fill opacity** in normal view (13%
+  during spread) so the OSM basemap remains visible; the layer panel and legend
+  label the 40% fill. See `docs/logo_notes.md`.
 - Default ignition is the clean unburned `86a8594f7ffffff`; the burned top cell
   `86a85baf7ffffff` is a separate persistence warning. `--strict` disables mock
   fallback; otherwise the server labels mocks in `/api/health` and the UI.
-- `demo/verify_demo.py` runs 62 Playwright checks (all pass; 0 console/page
+- `demo/verify_demo.py` runs 62 core Playwright checks (plus an optional
+  informational OSM tile-failure row; all pass, latest run 63/63, 0 console/page
   errors) and writes `demo/verification_report.json` plus 10 screenshots.
 - How the seven small models connect and how data flows is summarised in
   [`docs/model_dataflow.md`](model_dataflow.md), with rendered diagrams in

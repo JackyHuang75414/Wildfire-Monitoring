@@ -187,7 +187,12 @@ The panel supports all 366 test dates, click/enter-coordinate ignition, res-8
 spread playback/time slider, BridgeNet/fixed/new-ignition risk views, dynamic
 weight bars, context cards, curated what-if presets, burn warnings and a visible
 Evidence/failure card (peak false alarm, persistence confound, holdout gap).
-Playwright verification: **62/62 checks, 0 console/page errors**; screenshots in
+The header uses the user-supplied circular Pantanal emblem (tuiuiú, fire,
+bridge, wetland water; `h3_wildfire/demo/static/assets/logo.png`) in a compact
+topbar, and the Detection likelihood overlay is at 40% opacity so the basemap
+stays visible. Playwright verification: **62 core checks plus an optional
+informational OSM tile row (latest run 63/63), 0 console/page errors**;
+screenshots in
 [`h3_wildfire/demo/screenshots/`](h3_wildfire/demo/screenshots/). The server
 requires the locally built data/artifacts (not a standalone clone-and-run);
 restart it after artifact changes and keep exactly one listener on 8765.

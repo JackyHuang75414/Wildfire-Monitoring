@@ -239,13 +239,15 @@ python demo/server.py --port 8765 --strict
 
 - **Two separated layers:** Phase-2 BridgeNet risk on H3 res 6 (daily) and local
   spread on H3 res 8; do not read the spread footprint as a calibrated perimeter.
-- **Brand and visual refresh:** a Gemini-generated tuiuiú/bridge emblem
-  (`demo/static/assets/logo.svg`, 50 px header + favicon; alternatives and
-  provenance in `docs/logo_notes.md`), a deep-green/river-blue/gold "Field
-  Observatory" shell, refined HUD, cards, weight bars, preset tiles and mobile
-  layer tray. The **Detection likelihood** H3 layer is 40% fill opacity in the
-  normal view (13% while spread is active) so the OSM basemap stays visible;
-  both the layer panel and legend label the 40% fill.
+- **Brand and visual refresh:** the user-supplied circular Pantanal emblem
+  (tuiuiú + fire + bridge + wetland water; `demo/static/assets/logo.png`,
+  `border-radius: 50%`) at 40 px/34 px in the header + favicon, with a
+  deep-green/river-blue/gold "Field Observatory" shell (see
+  `docs/logo_notes.md`). The compact topbar is 54 px desktop / 86 px mobile
+  (down from 77/106 px) to leave more room for the map. The **Detection
+  likelihood** H3 layer is 40% fill opacity in the normal view (13% while
+  spread is active) so the OSM basemap stays visible; both the layer panel and
+  legend label the 40% fill.
 - **Model connection and data-flow diagrams:** `docs/model_dataflow.md` has the
   seven-specialist → logits → meta/gate/cross/pooled/heuristic connection diagram
   and the end-to-end data-flow diagram (with editable Mermaid sources under
@@ -265,7 +267,8 @@ python demo/server.py --port 8765 --strict
   peak-day false alarm (2024-09-13 top-10 mean 0.902 with 0 observed), demo-day
   misses (28 observed; top-10 7 observed / 10 burned), worst observed rank
   903/1,273, persistence share 66.6%, holdout gap and methods.
-- **Verification:** `demo/verify_demo.py` — 62/62 checks, 0 console/page errors,
+- **Verification:** `demo/verify_demo.py` — 62 core checks plus an optional
+  informational OSM tile-failure row (latest run 63/63), 0 console/page errors,
   0 failed app requests; 10 canonical screenshots in `demo/screenshots/`.
 
 Server API: `/api/health`, `/api/meta`, `/api/dates`, `/api/risk?date=`,
