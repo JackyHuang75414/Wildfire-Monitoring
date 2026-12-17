@@ -1,5 +1,7 @@
 # H3 Wildfire Monitoring — specialist models, dynamic BridgeNet, local spread and interactive demo
 
+<p align="center"><img src="demo/static/assets/logo.png" alt="Pantanal FireBridge logo: a tuiuiú (jabiru stork) on a bridge over Pantanal wetland water, in Brazilian green, yellow, blue and ember colours" width="120"></p>
+
 A reproducible **H3-grid wildfire detection-risk** pipeline for the eastern
 Pantanal (Brazil), built to be small, interpretable and honest about its
 limits. It is part of the
@@ -188,7 +190,9 @@ logistic comparator is the best bridge ranker; the single all-feature model
 still wins on PR-AUC; and the spread engine is an unvalidated kinematic
 heuristic.** Details are in [`docs/bridge_notes.md`](docs/bridge_notes.md),
 [`docs/spread_notes.md`](docs/spread_notes.md) and
-[`docs/demo_notes.md`](docs/demo_notes.md).
+[`docs/demo_notes.md`](docs/demo_notes.md). A visual summary of how the seven
+specialists connect and how data moves through the pipeline is in
+[`docs/model_dataflow.md`](docs/model_dataflow.md).
 
 ### BridgeNet: dynamic weights + same-level cross-domain bridge
 
@@ -267,7 +271,12 @@ confidence, 24 h speculative.
 ### Interactive demo
 
 A local stdlib-HTTP + Leaflet dashboard joins the 2024 risk layer, dynamic
-gate weights, what-if presets, and the spread simulation:
+gate weights, what-if presets, and the spread simulation. It uses a new
+Gemini-generated tuiuiú-on-bridge emblem (header + favicon) and a
+deep-green/river-blue/gold "Field Observatory" visual system; the Detection
+likelihood H3 overlay is drawn at **40% fill opacity** in the normal view (13%
+while spread is active) so the OSM basemap stays visible. Logo options and
+provenance are in [`docs/logo_notes.md`](docs/logo_notes.md).
 
 ```bash
 python h3_wildfire/demo/server.py --port 8765 --strict
@@ -351,6 +360,13 @@ committed.
   burn mask, Dijkstra/isochrones, examples, self-tests and caveats.
 - [`docs/demo_notes.md`](docs/demo_notes.md) — demo API, UI, semantics, Playwright
   verification and screenshots.
+- [`docs/logo_notes.md`](docs/logo_notes.md) — Gemini-generated brand mark,
+  alternatives, Brazilian/Pantanal palette and frontend visual refresh.
+- [`docs/model_dataflow.md`](docs/model_dataflow.md) — how the seven small models
+  connect and how data flows (model-connection and data-flow diagrams in
+  [`docs/diagrams/`](docs/diagrams/)).
+- [`docs/diagrams/`](docs/diagrams/) — rendered model-connection and data-flow
+  diagrams (PNG/SVG) plus their Mermaid sources.
 
 ## Environment
 

@@ -239,6 +239,17 @@ python demo/server.py --port 8765 --strict
 
 - **Two separated layers:** Phase-2 BridgeNet risk on H3 res 6 (daily) and local
   spread on H3 res 8; do not read the spread footprint as a calibrated perimeter.
+- **Brand and visual refresh:** a Gemini-generated tuiuiú/bridge emblem
+  (`demo/static/assets/logo.svg`, 50 px header + favicon; alternatives and
+  provenance in `docs/logo_notes.md`), a deep-green/river-blue/gold "Field
+  Observatory" shell, refined HUD, cards, weight bars, preset tiles and mobile
+  layer tray. The **Detection likelihood** H3 layer is 40% fill opacity in the
+  normal view (13% while spread is active) so the OSM basemap stays visible;
+  both the layer panel and legend label the 40% fill.
+- **Model connection and data-flow diagrams:** `docs/model_dataflow.md` has the
+  seven-specialist → logits → meta/gate/cross/pooled/heuristic connection diagram
+  and the end-to-end data-flow diagram (with editable Mermaid sources under
+  `docs/diagrams/`).
 - **Risk views:** BridgeNet `p_bridge_full`, fixed meta `p_fixed`, and the
   new-ignition heuristic. Sidebar shows fixed/gate/full/pooled/new scores,
   top cells, seven expert weights, what-if baseline-vs-scenario bars and context

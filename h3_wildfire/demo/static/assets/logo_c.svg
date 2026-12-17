@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <clipPath id="circle-clip-c">
+      <circle cx="128" cy="128" r="120" />
+    </clipPath>
+  </defs>
+
+  <!-- Outer Ring & Deep Pantanal Green Field -->
+  <circle cx="128" cy="128" r="120" fill="#0c3b2e" stroke="#f7d117" stroke-width="6" />
+
+  <g clip-path="url(#circle-clip-c)">
+    <!-- Heraldic Background Rays / Sun Arch -->
+    <circle cx="128" cy="68" r="58" fill="#facc15" opacity="0.18" />
+
+    <!-- TOP HALF: Bold Heraldic Golden Jaguar Face -->
+    <!-- Head Contour -->
+    <path d="M 72,70 C 72,36 90,26 102,30 C 110,34 112,48 120,44 C 124,40 125,28 128,28 C 131,28 132,40 136,44 C 144,48 146,34 154,30 C 166,26 184,36 184,70 C 184,102 166,128 128,132 C 90,128 72,102 72,70 Z" fill="#f7d117" stroke="#0c3b2e" stroke-width="2" />
+
+    <!-- Ears Accent -->
+    <path d="M 86,46 C 92,40 98,42 98,52 C 94,58 86,58 86,46 Z" fill="#e25822" />
+    <path d="M 170,46 C 164,40 158,42 158,52 C 162,58 170,58 170,46 Z" fill="#e25822" />
+
+    <!-- Rosettes / Spots on Forehead and Temples -->
+    <circle cx="106" cy="62" r="3" fill="#111827" />
+    <circle cx="150" cy="62" r="3" fill="#111827" />
+    <path d="M 86,76 C 84,72 88,68 92,70 C 95,73 93,78 89,78 Z" fill="#111827" />
+    <path d="M 170,76 C 172,72 168,68 164,70 C 161,73 163,78 167,78 Z" fill="#111827" />
+    <circle cx="88" cy="88" r="2.8" fill="#111827" />
+    <circle cx="168" cy="88" r="2.8" fill="#111827" />
+
+    <!-- Jaguar Eyes -->
+    <polygon points="98,82 112,85 102,90" fill="#111827" />
+    <polygon points="101,84 108,86 103,88" fill="#fff8e7" />
+    <polygon points="158,82 144,85 154,90" fill="#111827" />
+    <polygon points="155,84 148,86 153,88" fill="#fff8e7" />
+
+    <!-- Jaguar Snout (Cream) -->
+    <path d="M 112,102 C 112,94 144,94 144,102 C 144,116 138,124 128,124 C 118,124 112,116 112,102 Z" fill="#fff8e7" />
+    <polygon points="123,101 133,101 128,107" fill="#e25822" />
+    <path d="M 128,107 L 128,114 M 123,116 C 126,118 128,118 128,114 C 128,118 130,118 133,116" stroke="#111827" stroke-width="1.8" stroke-linecap="round" fill="none" />
+
+    <!-- MIDDLE CENTER: Sacred Ember Flame between the two guardians -->
+    <path d="M 128,122 C 137,134 143,144 137,154 C 131,164 122,160 128,172 C 119,165 116,155 122,144 C 126,137 122,129 128,122 Z" fill="#f97316" />
+    <path d="M 128,136 C 133,143 137,148 133,155 C 129,161 124,159 128,165 C 123,161 121,155 124,149 C 126,145 124,140 128,136 Z" fill="#facc15" />
+
+    <!-- LOWER LEFT / RIGHT: Tuiuiú Jabiru Profile (Side guardian silhouette) -->
+    <!-- Stylized Tuiuiú poised elegantly in profile on left reaching to center -->
+    <path d="M 28,178 C 36,134 70,126 94,142 C 90,146 76,148 66,156 C 56,164 48,174 44,186 Z" fill="#fff8e7" />
+    <!-- Tuiuiú Red Collar & Black Neck in Profile -->
+    <path d="M 72,136 C 76,130 86,132 88,140 C 82,142 76,140 72,136 Z" fill="#e25822" />
+    <path d="M 82,134 C 84,124 92,120 96,128 C 92,132 86,136 82,134 Z" fill="#111827" />
+    <!-- Long Stork Bill -->
+    <polygon points="96,126 92,123 120,126" fill="#111827" />
+
+    <!-- Symmetric Right Heraldic Foliage / Wetland Reed Wing Silhouette -->
+    <path d="M 228,178 C 220,134 186,126 162,142 C 166,146 180,148 190,156 C 200,164 208,174 212,186 Z" fill="#fff8e7" />
+    <path d="M 184,136 C 180,130 170,132 168,140 C 174,142 180,140 184,136 Z" fill="#e25822" />
+    <path d="M 174,134 C 172,124 164,120 160,128 C 164,132 170,136 174,134 Z" fill="#111827" />
+    <polygon points="160,126 164,123 136,126" fill="#111827" />
+
+    <!-- BOTTOM: FireBridge Arch Span -->
+    <path d="M 24,196 C 68,162 188,162 232,196 L 240,210 C 192,176 64,176 16,210 Z" fill="#fff8e7" />
+    <!-- Structural Vertical Piers -->
+    <path d="M 68,182 L 68,198 M 100,172 L 100,196 M 156,172 L 156,196 M 188,182 L 188,198" stroke="#0c3b2e" stroke-width="2.5" stroke-linecap="round" />
+
+    <!-- Wetland Waters at the Foundation -->
+    <path d="M 0,198 C 44,188 88,202 128,194 C 168,186 212,200 256,192 L 256,256 L 0,256 Z" fill="#1d4ed8" />
+    <path d="M 0,218 C 50,210 94,222 138,214 C 182,206 226,220 256,212 L 256,256 L 0,256 Z" fill="#0b3d91" />
+    <!-- Water Glint -->
+    <path d="M 44,232 C 84,226 124,236 164,228 C 194,222 224,230 240,226" stroke="#fff8e7" stroke-width="1.8" fill="none" opacity="0.6" stroke-linecap="round" />
+  </g>
+
+  <!-- Heraldic Outer Double Ring Border -->
+  <circle cx="128" cy="128" r="114" fill="none" stroke="#f7d117" stroke-width="1.5" opacity="0.5" />
+  <circle cx="128" cy="128" r="110" fill="none" stroke="#fff8e7" stroke-width="1" stroke-dasharray="4,4" opacity="0.3" />
+</svg>

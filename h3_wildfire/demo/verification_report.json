@@ -1,7 +1,7 @@
 {
-  "generated_utc": "2026-12-17T12:20:30Z",
+  "generated_utc": "2026-12-17T14:16:54Z",
   "base_url": "http://127.0.0.1:8765/",
-  "elapsed_sec": 23.3,
+  "elapsed_sec": 23.9,
   "server": {
     "health": {
       "status": "ok",
@@ -360,14 +360,14 @@
       "name": "spread endpoint returns real engine cells + burn mask",
       "ok": true,
       "detail": {
-        "sec": 0.06,
+        "sec": 0.07,
         "cells": 2576
       }
     },
     {
       "name": "spread API responds quickly (< 3 s cold, cached server)",
       "ok": true,
-      "detail": 0.06
+      "detail": 0.07
     },
     {
       "name": "whatif endpoint returns base/scenario/delta/weights",
@@ -380,7 +380,7 @@
       "detail": {
         "sw": 390,
         "iw": 390,
-        "mapH": 489.515625
+        "mapH": 472.625
       }
     },
     {

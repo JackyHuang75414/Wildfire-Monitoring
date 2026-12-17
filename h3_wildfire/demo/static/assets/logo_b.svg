@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <clipPath id="circle-clip-b">
+      <circle cx="128" cy="128" r="120" />
+    </clipPath>
+  </defs>
+
+  <!-- Deep Pantanal Forest Green Field -->
+  <circle cx="128" cy="128" r="120" fill="#0c3b2e" stroke="#f7d117" stroke-width="6" />
+
+  <g clip-path="url(#circle-clip-b)">
+    <!-- Golden Sun Backdrop in Upper Sky -->
+    <circle cx="128" cy="74" r="44" fill="#facc15" />
+
+    <!-- Radiant Sun Ring -->
+    <circle cx="128" cy="74" r="54" fill="none" stroke="#facc15" stroke-width="2" stroke-dasharray="6,6" opacity="0.6" />
+
+    <!-- Floating Ember Flame suspended above bridge center / under sun -->
+    <path d="M 128,70 C 136,82 144,92 138,102 C 132,112 124,110 128,120 C 120,114 116,104 122,94 C 126,86 122,78 128,70 Z" fill="#f97316" />
+    <path d="M 128,84 C 132,92 136,98 132,104 C 128,110 124,108 128,114 C 123,110 120,104 124,98 C 126,94 124,88 128,84 Z" fill="#f7d117" />
+
+    <!-- Tuiuiú Bird forming the Arched Bridge Structure -->
+    <!-- Massive Sweeping White Wings creating an Arched Causeway -->
+    <!-- Wing left span & Wing right span connecting gracefully -->
+    <path d="M 14,186 C 40,124 94,116 128,124 C 162,116 216,124 242,186 C 210,146 160,136 128,142 C 96,136 46,146 14,186 Z" fill="#fff8e7" stroke="#0c3b2e" stroke-width="1.5" />
+
+    <!-- Wing Feathers / Architectural Bridge Deck Spans -->
+    <path d="M 64,152 L 64,170 M 96,138 L 96,160 M 128,142 L 128,168 M 160,138 L 160,160 M 192,152 L 192,170" stroke="#0c3b2e" stroke-width="2.5" stroke-linecap="round" />
+
+    <!-- Tuiuiú Central Body, Iconic Jet-Black Neck, Red Collar & Bill -->
+    <!-- Pure White Chest & Body Base -->
+    <path d="M 110,146 C 110,128 146,128 146,146 C 146,166 110,166 110,146 Z" fill="#fff8e7" />
+
+    <!-- Iconic Red Pouch / Collar (Papo Vermelho do Tuiuiú) -->
+    <path d="M 114,124 C 114,112 142,112 142,124 C 142,132 114,132 114,124 Z" fill="#e25822" />
+
+    <!-- Slender Jet-Black Neck rising proudly upwards -->
+    <path d="M 122,120 L 122,76 C 122,64 134,64 134,76 L 134,120 Z" fill="#111827" />
+
+    <!-- Tuiuiú Head & Distinct Long Pointed Bill -->
+    <!-- Head crown -->
+    <circle cx="128" cy="62" r="10" fill="#111827" />
+    <!-- White Tuft Topmark / Feather Accent -->
+    <ellipse cx="128" cy="54" rx="4" ry="2" fill="#fff8e7" />
+    <!-- Stork Eye -->
+    <circle cx="124" cy="61" r="1.8" fill="#fff8e7" />
+    <circle cx="124" cy="61" r="0.9" fill="#111827" />
+    <!-- Sturdy Long Black Stork Beak, angled boldly -->
+    <polygon points="120,62 128,58 76,66" fill="#111827" />
+
+    <!-- Arched Bridge Balustrade / Golden Accent line across wings -->
+    <path d="M 24,178 C 54,132 96,126 128,132 C 160,126 202,132 232,178" fill="none" stroke="#facc15" stroke-width="2.5" stroke-linecap="round" />
+
+    <!-- Wetland Waters & Ripples -->
+    <!-- Royal Blue Upper Layer -->
+    <path d="M 0,186 C 45,176 85,190 128,182 C 171,174 211,188 256,180 L 256,256 L 0,256 Z" fill="#1d4ed8" />
+    <!-- Deep Navy Wave Lower Layer -->
+    <path d="M 0,208 C 55,200 95,214 140,204 C 185,194 225,210 256,202 L 256,256 L 0,256 Z" fill="#0b3d91" />
+    <!-- Water Reflection Streaks -->
+    <path d="M 40,224 C 80,218 120,228 160,220 C 190,214 220,222 236,218" stroke="#fff8e7" stroke-width="2" fill="none" opacity="0.6" stroke-linecap="round" />
+    <path d="M 80,238 C 110,234 140,240 170,236" stroke="#f7d117" stroke-width="1.8" fill="none" opacity="0.7" stroke-linecap="round" />
+  </g>
+
+  <!-- Inner Badge Accent Ring -->
+  <circle cx="128" cy="128" r="114" fill="none" stroke="#fff8e7" stroke-width="1.5" opacity="0.4" />
+</svg>

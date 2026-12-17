@@ -1,0 +1,64 @@
+---
+title: Pantanal FireBridge — 資料如何流動 (data flow)
+---
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"Arial, Microsoft YaHei, sans-serif","fontSize":"18px","primaryTextColor":"#1c211e","lineColor":"#475569","clusterBkg":"#fbf8f0","clusterBorder":"#cbbf9c","edgeLabelBackground":"#ffffff"},"flowchart":{"htmlLabels":false,"curve":"linear","wrappingWidth":260}}}%%
+flowchart TB
+  subgraph SRC["1 · 資料 Sources"]
+    direction LR
+    INPE["INPE labels<br/>AQUA_M-T<br/>active-fire<br/>detection"]
+    HIST["Fire history<br/>before<br/>target day"]
+    WX["ERA5 /<br/>Open-Meteo<br/>daily weather"]
+    STATIC["WorldCover<br/>DEM · OSM<br/>static<br/>features"]
+  end
+
+  STORE["Feature store<br/>feature_store<br/>.parquet"]
+  TRAIN["7 × LightGBM<br/>trained<br/>2020–22<br/>frozen"]
+  FIT["Fit 2023<br/>only<br/>meta · gate<br/>cross terms<br/>pooled"]
+  TEST["2024 test<br/>465,918 rows<br/>903 positives"]
+  SCORE["2024 scores<br/>p_fixed<br/>p_gate<br/>p_bridge_full<br/>p_pooled<br/>p_new<br/>ignition"]
+  PRED["bridge<br/>predictions<br/>.parquet<br/>context_2024"]
+  SERVER["demo/server<br/>/api/risk<br/>/api/cell<br/>/api/whatif<br/>/api/spread"]
+  UI["Leaflet UI<br/>map<br/>weights<br/>what-if<br/>spread"]
+
+  subgraph SPREAD["2 · Local spread (separate heuristic)"]
+    direction LR
+    IGN["Ignition<br/>request"]
+    HOURLY["Hourly 2024<br/>weather"]
+    PRIORS["Parent<br/>priors<br/>+ 30-day<br/>burn mask"]
+    ENGINE["Res-8<br/>Dijkstra"]
+    SOUT["Cells<br/>isochrones"]
+    IGN --> ENGINE
+    HOURLY --> ENGINE
+    PRIORS --> ENGINE
+    ENGINE --> SOUT
+  end
+
+  INPE --> STORE
+  HIST --> STORE
+  WX --> STORE
+  STATIC --> STORE
+  STORE -->|"train"| TRAIN
+  STORE -.->|"2023 fit"| FIT
+  STORE -.->|"2024 test"| TEST
+  TRAIN -->|"p_k → L_k"| FIT
+  FIT --> SCORE
+  TEST --> SCORE
+  SCORE -->|"2024 scores"| PRED
+  PRED -->|"risk + context"| SERVER
+  SERVER <-->|"JSON API"| UI
+  SOUT -->|"spread response"| SERVER
+
+  classDef data fill:#e8f1ff,stroke:#1d4ed8,color:#0b2545,stroke-width:1px;
+  classDef model fill:#e8f5ec,stroke:#14532d,color:#0c3b2e,stroke-width:1px;
+  classDef bridge fill:#fff7e0,stroke:#b45309,color:#5b2c06,stroke-width:1px;
+  classDef output fill:#fde7d9,stroke:#c2410c,color:#5b2c06,stroke-width:1px;
+  classDef demo fill:#efe7fb,stroke:#6d28d9,color:#2e1065,stroke-width:1px;
+  classDef spread fill:#e0f2fe,stroke:#0369a1,color:#082f49,stroke-width:1px;
+  class INPE,HIST,WX,STATIC,STORE,TEST data;
+  class TRAIN model;
+  class FIT bridge;
+  class SCORE,PRED output;
+  class SERVER,UI demo;
+  class IGN,HOURLY,PRIORS,ENGINE,SOUT spread;
+  style SRC fill:#f8fbff,stroke:#1d4ed8,color:#0b2545
+  style SPREAD fill:#f4fbff,stroke:#0369a1,color:#082f49

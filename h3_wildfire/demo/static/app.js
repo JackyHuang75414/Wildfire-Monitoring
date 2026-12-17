@@ -53,6 +53,9 @@
   let tileLoaded = 0;
 
   const EXPERT_ORDER = ["weather", "wind", "fire_history", "road", "terrain", "settlement", "fuel"];
+  // Keep the geography readable: risk is a translucent analytical overlay, not a basemap replacement.
+  const RISK_FILL_OPACITY = 0.40;
+  const RISK_FILL_OPACITY_SPREAD = 0.13;
   const RISK_MODE_SHORT = {
     bridge: ["BridgeNet", "active-fire detection"],
     fixed: ["Fixed meta", "baseline stack"],
@@ -406,8 +409,8 @@
     for (const cell of state.risk.cells) {
       const layer = L.polygon(cell.ring, {
         pane: "paneRisk", renderer: renderers.risk, interactive: false,
-        fillColor: META.risk_bins.missing_color, fillOpacity: 0.86,
-        color: "#6e6a62", weight: 0.35, opacity: 0.55,
+        fillColor: META.risk_bins.missing_color, fillOpacity: RISK_FILL_OPACITY,
+        color: "#625c50", weight: 0.45, opacity: 0.62,
       });
       groups.risk.addLayer(layer);
       riskLayers.push(layer);
@@ -423,10 +426,10 @@
       const val = modeValue(cell, state.riskMode);
       layer.setStyle({
         fillColor: riskColor(val),
-        fillOpacity: state.show.risk ? (spreadActive ? 0.11 : 0.86) : 0,
-        color: "#6e6a62",
-        weight: 0.35,
-        opacity: spreadActive ? 0.24 : 0.55,
+        fillOpacity: state.show.risk ? (spreadActive ? RISK_FILL_OPACITY_SPREAD : RISK_FILL_OPACITY) : 0,
+        color: "#625c50",
+        weight: 0.45,
+        opacity: spreadActive ? 0.26 : 0.62,
       });
     });
     applyLayerVisibility();
@@ -581,15 +584,16 @@
   }
   function buildRiskLegend() {
     const bins = META.risk_bins;
-    let html = '<div class="lg-legend-head">Score bins (fixed 2024 breaks)</div>';
+    let html = '<div class="lg-legend-head"><span>Score bins (fixed 2024 breaks)</span><span class="legend-opacity">40% map fill</span></div><div class="legend-bin-grid">';
     bins.labels.forEach((lab, i) => {
-      html += `<div class="lg-item"><span class="lg-sw" style="background:${bins.colors[i]}"></span>${esc(lab)}</div>`;
+      html += `<div class="lg-item"><span class="lg-sw" style="background:${bins.colors[i]}"></span><span>${esc(lab)}</span></div>`;
     });
-    html += '<div class="lg-legend-head">Overlays</div>';
+    html += '</div><div class="lg-legend-head">Overlays</div><div class="legend-overlay-grid">';
     html += '<div class="lg-item"><span class="lg-line"></span>Observed AQUA_M-T + centroid</div>';
     html += '<div class="lg-item"><span class="lg-line burn"></span>Recent burn (prior 30 d)</div>';
     html += '<div class="lg-item"><span class="lg-line holdout"></span>Spatial holdout cell</div>';
     html += '<div class="lg-item"><span class="lg-dot"></span>Ignition / selected cell</div>';
+    html += '</div>';
     $("riskLegend").innerHTML = html;
   }
   function buildExamples() {

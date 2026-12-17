@@ -1,0 +1,60 @@
+---
+title: Pantanal FireBridge — 小模型如何連接 (model connections)
+---
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"Arial, Microsoft YaHei, sans-serif","fontSize":"18px","primaryTextColor":"#1c211e","lineColor":"#475569","clusterBkg":"#fbf8f0","clusterBorder":"#cbbf9c","edgeLabelBackground":"#ffffff"},"flowchart":{"htmlLabels":false,"curve":"linear","wrappingWidth":260}}}%%
+flowchart LR
+  subgraph SPEC["7 frozen specialists (2020–22)"]
+    direction TB
+    W["weather"]
+    WD["wind"]
+    FH["fire_history"]
+    RD["road"]
+    TR["terrain"]
+    ST["settlement"]
+    FL["fuel"]
+  end
+
+  L["7 expert logits<br/>L_k"]
+  CTX["Context<br/>5 gate drivers<br/>4 cross inputs"]
+
+  subgraph COMB["Fit on 2023 only; 2024 untouched"]
+    direction TB
+    FIXED["Fixed meta<br/>→ p_fixed"]
+    GATE["Dynamic gate<br/>→ g_k"]
+    CROSS["Cross-domain<br/>terms (4)"]
+    GATEONLY["Gate-only<br/>ablation →<br/>p_bridge_gate"]
+    FULL["BridgeNet full<br/>→<br/>p_bridge_full"]
+    POOLED["Pooled logistic<br/>comparator<br/>→ p_pooled"]
+    HEUR["New-ignition<br/>heuristic<br/>(not trained)"]
+  end
+
+  W --> L
+  WD --> L
+  FH --> L
+  RD --> L
+  TR --> L
+  ST --> L
+  FL --> L
+  L --> FIXED
+  L --> GATEONLY
+  L --> FULL
+  L --> POOLED
+  CTX --> GATE
+  CTX --> CROSS
+  CTX -->|"burn flag"| HEUR
+  GATE -->|"g_k"| GATEONLY
+  GATE -->|"g_k"| FULL
+  CROSS -->|"Σ v_j I_j"| FULL
+  CROSS -->|"comparator"| POOLED
+  FULL -->|"burn-scar"| HEUR
+
+  classDef spec fill:#e8f5ec,stroke:#14532d,color:#0c3b2e,stroke-width:1px;
+  classDef logit fill:#e8f1ff,stroke:#1d4ed8,color:#0b2545,stroke-width:1px;
+  classDef comb fill:#fff7e0,stroke:#b45309,color:#5b2c06,stroke-width:1px;
+  classDef heur fill:#fffdf5,stroke:#b8a15e,color:#4a3b12,stroke-width:1px,stroke-dasharray:5 3;
+  class W,WD,FH,RD,TR,ST,FL spec;
+  class L logit;
+  class CTX,FIXED,GATE,CROSS,GATEONLY,FULL,POOLED comb;
+  class HEUR heur;
+  style SPEC fill:#f6fbf7,stroke:#14532d,color:#0c3b2e
+  style COMB fill:#fffdf5,stroke:#b45309,color:#5b2c06
