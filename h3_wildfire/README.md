@@ -131,6 +131,35 @@ settlement **0.000** (weight sum 1.576; intercept 4.104). Normalised shares are
   calibrated. The 2023→2024 prevalence shift and the no-per-model-calibration
   design are relevant; reliability is reported from raw test predictions only.
 
+### Spatial block holdout
+
+The 2024 temporal result is optimistic for unseen areas. A contiguous eastern
+strip (207 H3 cells, 7 res-4 parents, 7,754 km², 16.3% of the grid) was removed
+from base-specialist training and meta fitting; 2023 and 2024 holdout cells were
+then evaluated (`scripts/08_spatial_check.py`,
+`artifacts/spatial_validation.json`).
+
+| Model | Holdout 2024 PR-AUC | Holdout ROC-AUC | Holdout top-10% recall | Seen 2024 PR-AUC |
+|---|---:|---:|---:|---:|
+| Meta combiner | 0.1079 | 0.8485 | 0.698 | 0.2282 |
+| Single all-feature LightGBM | 0.1561 | 0.8737 | 0.683 | 0.2425 |
+| Persistence logistic | 0.0890 | 0.7505 | 0.524 | — |
+| Climatology | 0.0008 | 0.5000 | 0.048 | — |
+
+The holdout has only **63 positives in 2024** (75,762 rows, base 0.083%; 55 more
+in 2023), and the block is one coarse region. The 0.25° weather grid is only
+partially held out: 10 of 22 holdout grid points are shared with training and the
+rest are adjacent. Prior fire history is not masked (18.5% of holdout-2024 rows
+have prior-year cell fire history; 2023 holdout fires enter 2024 features), and
+past fires are legitimate at inference but mean this is a **blocked-label**, not
+clean-room, spatial holdout. The meta combiner loses substantial PR-AUC on
+unseen cells (0.108 vs 0.228 seen); the single all-feature LightGBM generalises
+better on both this block (0.156) and seen cells (0.243). There is therefore
+**evidence of a spatial-generalisation gap**, and the 2024 temporal numbers
+should not be read as expected performance in a new region. Full blocked spatial
+cross-validation with masked history and uncertainty intervals remains future
+work.
+
 The map on **2024-09-12** (28 observed positives) and the **2024-09-13**
 highest-top-10-mean date (0 observed) illustrate both alignment and the
 rarity/noise of daily positive cells; the time slider contains all 366 test
@@ -169,6 +198,7 @@ python h3_wildfire/scripts/04_build_feature_store.py
 python h3_wildfire/scripts/05_train_specialists.py
 python h3_wildfire/scripts/07_make_report.py
 python h3_wildfire/scripts/06_predict_and_map.py
+python h3_wildfire/scripts/08_spatial_check.py   # optional contiguous block holdout
 ```
 
 Open-Meteo's free API is weighted and rate-limited (5,000 weighted calls/hour at
@@ -214,8 +244,12 @@ inference; see the integrated notebook.
    forecast issue times are needed for operational use.
 3. The model can exploit active-fire **persistence**; new/unburned rows are
    evaluated separately and a persistence baseline is reported.
-4. **No spatial-generalisation validation** yet; the prepared eastern-strip flag
-   is not excluded from training. Only temporal validation is reported.
+4. **Spatial generalisation is only partly tested.** One contiguous eastern-strip
+   block holdout (207 cells, 7,754 km²) shows a clear gap: 2024 holdout meta
+   PR-AUC 0.108 vs 0.228 on seen cells, with the single all-feature model at
+   0.156. The block is coarse, weather cells are shared, holdout history was not
+   masked, and the 2024 holdout has only 63 positives; full blocked spatial CV
+   is future work.
 5. 0.25° weather is shared by many res-6 cells; WorldCover 2021 and OSM 2026 are
    fixed context for 2020–2024; the Pantanal is mostly flat, so aspect and the
    oxygen proxy are weak.

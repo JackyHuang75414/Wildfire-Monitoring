@@ -33,6 +33,13 @@ cell-days (0 missing); feature store 2,325,771 × 87 with splits 1,395,208 / 464
 updated 12:10. **`artifacts_smoke` remain pre-fix development evidence only** and were
 not used for the final numbers.
 
+**Post-audit addendum (§13):** a contiguous eastern-strip spatial block holdout
+(`src/h3wildfire/spatial_check.py`, `scripts/08_spatial_check.py`,
+`artifacts/spatial_validation.json`) was added after the main audit and reviewed
+read-only. Holdout exclusion from training/meta and baseline refits **PASS** (artifact
+reproduced exactly); no leakage found. Caveats: history features not masked, weather
+grid not held out, one non-random low-prevalence block; two README numeric errata.
+
 ---
 
 ## 0. PASS/FAIL summary
@@ -489,8 +496,9 @@ fire. `is_spatial_holdout` is time-invariant and is not a model input.
   `architecture.md:233-236, 379-380`, README limitations and `review_notes.md:42-44`.
   Verified in the final artifacts: no spatial metrics exist, and the flag is used only
   as the prediction column (75,762 of 465,918 test rows flagged, 16.26%). No leakage;
-  no effect on temporal results; spatial validation remains deferred (a valid spatial
-  check would require holding out those cells from training **and** history).
+  no effect on temporal results. A single-block eastern-strip holdout was added after
+  this audit (see §13); full blocked spatial CV remains deferred (a stricter check would
+  also hold out those cells from history features and weather).
 
 ### R1 — External `Brasil_sat_ref` validation — **Low/Info** (**documented after interim**)
 * The comparison is now documented in `docs/reference_label_validation.md`
@@ -680,5 +688,108 @@ memory).
   cross-checked against `metrics.json`.
 * The audit is a manual code review plus targeted independent recomputation and
   reproduction, not a formal proof; the exact-recompute, counterfactual and retraining
-  checks provide strong evidence for the final files. All-satellite sensitivity and a
-  true spatial holdout remain deferred (S1/M3), as documented in the README/architecture.
+  checks provide strong evidence for the final files. All-satellite sensitivity remains
+  deferred (S1). A single-block spatial holdout was added after the main audit — see the
+  post-audit addendum in §13.
+
+---
+
+## 13. Post-audit addendum: spatial block holdout (2026-12-17 ~12:20–12:28)
+
+**Scope (read-only):** `src/h3wildfire/spatial_check.py` (`920e1f2f…`, 7,481 B,
+12:17:44), `scripts/08_spatial_check.py` (`7d9658ba…`, 611 B, 12:17:42),
+`artifacts/spatial_validation.json` (`5fdb43d0…`, 15,672 B, 12:18:37), spatial sections
+of `artifacts/results_tables.md` (`a70a5ee7…`, 12:19:45), `README.md` (`0340af2d…`,
+15,001 B, 12:19:20), `docs/architecture.md` (`df4df4ab…`, 23,100 B, 12:19:24), plus
+independent recomputation against the final feature store. Only this memo was written.
+
+**Verdict:** **PASS** on holdout exclusion, baseline refits, counts/area and artifact
+reproducibility. **No leakage found.** The spatial block adds an honest, clearly
+caveated generalisation check; the meta combiner does not beat the single all-feature
+LightGBM on the holdout. Caveats are substantive but documented/quantified below
+(history not masked; weather grid not held out; one non-random block with low
+prevalence). Reporting: `results_tables.md`/architecture/README narrative are consistent
+with the artifact, except **two README table errata** (see §13.4).
+
+### 13.1 PASS/FAIL
+
+| # | Check | Verdict | Evidence |
+|---|---|---|---|
+| 1 | Holdout definition / geometry / area | **PASS** | 207 cells / 7 res-4 parents / **7,754.33 km²**; easternmost 7 of 34 res-4 parents (`round(34×0.2)=7`), deterministic from parent longitude only (no labels); 1 connected component under H3 adjacency; 16.26% of cells / 16.46% of AOI area; matches artifact and README |
+| 2 | Holdout excluded from specialist + meta fitting | **PASS** | `spatial_check.py:35-40,57-60,77`; fitting sets: train 1,168,336 rows (3,244 positives, 1,066 cells), cal 389,090 (675, 1,066 cells), both ∩ holdout = 0; meta fit on non-holdout 2023 only; 2023 holdout (75,555 rows / 55 positives) evaluated only; 2024 holdout (75,762 / 63) evaluated only |
+| 3 | Baselines refit on non-holdout train | **PASS** | all-feature baseline fit on 1,168,336 non-holdout train rows (`spatial_check.py:84-86`); persistence/climatology fit on non-holdout train (`:92-97`); reproduced exactly; climatology holdout is constant global rate (ROC 0.5) because holdout cells are absent from training — expected, not a bug |
+| 4 | Counts / positives / row arithmetic | **PASS** | Holdout rows: train 226,872 (243 positives), 2023 75,555 (55), 2024 75,762 (63) = 378,189; 207×1,096 / 207×365 / 207×366; seen 2024 390,156 (840) + holdout 75,762 (63) = 465,918 (903); cal 389,090 (675) + holdout 75,555 (55) = 464,645 (730); train 1,168,336 (3,244) + 226,872 (243) = 1,395,208 (3,487); artifact counts all match |
+| 5 | Artifact reproduction (independent refit) | **PASS** | Refitting 7 specialists, meta, all-feature baseline, persistence and climatology on the non-holdout subsets reproduces **every** spatial artifact value: meta weights/intercept `{weather 0.442047, wind 0.028017, fire_history 0.832769, road 0, terrain 0.238860, settlement 0, fuel 0.025309}`, intercept 4.040026; meta holdout 2024 PR-AUC **0.10787** / ROC **0.84845**; seen 2024 **0.22819** / 0.97189; holdout 2023 0.08544 / 0.91415; pooled 2023–2024 0.08467 / 0.88083; all-feature holdout 2024 **0.15606** / 0.87372, seen **0.24251** / 0.97227; persistence holdout 0.08899, seen 0.16321; climatology holdout 0.00083 / ROC 0.5, seen 0.01663 |
+| 6 | No holdout-label leakage in code | **PASS** | Only non-holdout `train`/`cal` enter fits; fixed hyperparameters (`_lgbm`, no selection on holdout); feature groups/constants are label-independent (and identical when computed on non-holdout train); holdout labels used only in `evaluate`/ranking; target-day exclusion still holds on holdout rows (min `fh_days_since_fire` = 1; 361 holdout positives, of which 74 have `fh_cell_fire_1d` > 0 and 287 are new-fire rows all with `fh_cell_fire_1d` = 0; every holdout row with fire on the previous day has `days_since` = 1) |
+| 7 | History features not masked (caveat) | **CAVEAT (quantified)** | Holdout cells' past fires and neighbours' fires remain in `fh_*`: 13,999/75,762 holdout-2024 rows (18.48%) have `fh_cell_fire_365d` > 0; 28/63 holdout-2024 positives; 6,303/31,671 fire-season rows; the 55 holdout-2023 positives enter 2024 history; 48 non-holdout boundary cells (52,608 train rows) have k-ring-1 neighbour features that can include holdout fires; all 207 holdout cells have a holdout neighbour. Not label leakage (past fires are observable at inference; target day still excluded), but this is a **blocked-label holdout**, not a clean-room spatial holdout |
+| 8 | Shared weather block (caveat) | **CAVEAT (quantified)** | 22 weather grid points are used by holdout cells: **10 shared** with non-holdout cells, **12 holdout-only** (minimum distance to a training grid point: 0.25° for 9 of them, 0.354° for 1 and 0.5° for 2); 79/207 holdout cells sit on shared points; 0.25° grid averages 15.7 cells/point. Weather is not held out; "weather cells are shared" is true for 10/22 points but the eastern edge also has holdout-only points adjacent to training points |
+| 9 | One block / uncertainty / prevalence | **CAVEAT (quantified)** | Single contiguous eastern strip (7/34 res-4 parents), non-random; 2024 holdout has only **63 positives** (55 in 2023; 118 pooled); no confidence intervals/bootstrap; holdout base rate 0.083% vs seen 0.215% (2023: 0.073% vs 0.173%). PR-AUC is prevalence-dependent: meta holdout PR-AUC/base ≈ 130× vs seen ≈ 106×; the ranking metrics show a genuine gap (ROC 0.848 vs 0.972; top-10% recall 0.698 vs 0.942; lift 6.98 vs 9.42), and the all-feature model generalises better on both (holdout 0.156 / ROC 0.874; seen 0.243) |
+| 10 | Reporting consistency | **PASS with errata** | `results_tables.md` spatial section + caveat (line 173) and architecture (lines 239-243, 370-373, 405, 421-422) are consistent with the artifact; README narrative (134-155, 241-246) matches. **README errata:** line 145 all-feature "Seen 2024 PR-AUC" is `0.2320` but artifact/results_tables give **0.2425**; line 145 top-10% recall is `0.684` but artifact is 0.68254 → **0.683** (results_tables has 0.683). README omits seen persistence/climatology (results_tables reports 0.1632 / 0.0166) — not an error |
+
+### 13.2 What is solid
+
+* The spatial check is a clean **label-holdout**: no holdout cell's 2020–2024 label is
+  used to fit any specialist, the meta or any baseline; 2023 holdout labels are held out
+  from the meta fit (which uses non-holdout 2023 only). This is verified both by code
+  inspection and by exact reproduction of the artifact from non-holdout subsets.
+* Hyperparameters are fixed; no model selection, early stopping or feature selection uses
+  the holdout. `feature_groups.json` comes from the full-train run, but the four constant
+  features are identical on non-holdout train, and feature selection uses no labels.
+* Holdout geometry/counts are internally consistent and reproducible: 207 cells, 7
+  parents, 7,754.33 km² (7,753.3 / 7,754.9 km² under EPSG:6933 / 5880, so the area is
+  robust to projection), 16.26% of cells, 16.46% of AOI area. The block is the
+  easternmost 20% of res-4 parents (34 parents → 7), chosen only by parent longitude and
+  contiguous (one H3-connected component).
+* The conclusion is appropriately cautious: meta holdout PR-AUC 0.108 vs 0.228 seen; the
+  single all-feature model is better on the holdout (0.156) and on seen cells (0.243);
+  README states the temporal result should not be read as expected performance in a new
+  region and that full blocked spatial CV remains future work.
+
+### 13.3 Caveats / limitations (beyond the above)
+
+1. **History not masked** — the main caveat. `fire_history_cell_day.parquet` was built
+   once from the full reference table (target-day excluded, strictly pre-target), so
+   holdout cells keep their own past-fire features and their neighbours' history; the
+   block's 2023 fires also enter 2024 features. This is legitimate past information if
+   the history table is available at inference, but it means the holdout tests *new-cell
+   labels* rather than a completely unseen region. A stricter test would rebuild history
+   without holdout-cell fires (architecture lists this as future work).
+2. **Weather not spatially held out** — 10/22 holdout weather grid points are shared
+   with training and the 12 holdout-only points are adjacent (0.25–0.5°); 0.25° ERA5 is
+   much coarser than the H3 cells. Weather skill under a genuinely new climate region is
+   not tested.
+3. **One non-random block, low prevalence, small positive count** — 63 holdout positives
+   in 2024 (55 in 2023; 118 pooled); no CIs; the eastern strip is not a random sample and
+   has a lower base rate than the seen cells, so PR-AUC levels are not directly
+   comparable across holdout and seen. The ranking gap (ROC/top-10% recall/lift) is the
+   more robust signal. Note also that the spatial-check "seen 2024" numbers are on
+   the non-holdout subset of test (390,156 rows, base rate 0.215%) rather than the full
+   test year (465,918 rows, 0.194%), and the specialists/meta were retrained without
+   the holdout; they are therefore not directly comparable to the main 2024 metrics
+   (e.g. meta seen PR-AUC 0.228 vs main 0.222; all-feature 0.243 vs 0.227).
+4. **Static covariates remain available** for holdout cells (WorldCover/DEM/OSM are
+   cell-level and legitimate at inference; snapshots are 2021/2026 — same caveat as the
+   main audit).
+5. **Climatology holdout is degenerate** (constant global rate, ROC 0.5, PR-AUC = base
+   rate) because holdout cells have no training-period history in the cell rates; this is
+   expected and correctly reported (it is not a meaningful baseline for unseen cells).
+6. **Not full spatial CV**: one block, one realization; no rolling/blocked folds, no
+   block-bootstrap; results should be presented as a single stress test, not an estimate
+   of spatial-generalisation variance.
+
+### 13.4 Recommended (small) follow-ups
+
+* Fix the two README table values (all-feature seen PR-AUC 0.2320 → **0.2425**; top-10%
+  recall 0.684 → **0.683**) so README matches `spatial_validation.json`/`results_tables.md`.
+* Optionally reword "weather cells are shared with training" → "weather is coarse and
+  only partially shared: 10/22 holdout grid points are shared, the rest are adjacent".
+* If a stricter spatial test is desired later: rebuild fire-history features with
+  holdout-cell fires masked (and optionally hold out the eastern weather strip), and add
+  block/bootstrapped uncertainty over the 118 pooled positives.
+* Keep the holdout out of model/hyperparameter selection — it is currently an evaluation
+  stress test only, which is the right use.
+
+**Addendum verdict:** **PASS** (holdout exclusion, baseline refits, counts/area, artifact
+reproduction, no leakage); **caveats documented** (history not masked, shared/coarse
+weather, one non-random low-prevalence block); two README numeric errata to fix.
+`results_tables.md`, architecture and README narrative otherwise agree with the artifact.

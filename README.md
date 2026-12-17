@@ -32,6 +32,7 @@ labels come from satellite fire detections.
 - [Independent leakage audit](h3_wildfire/docs/leakage_audit.md)
 - [Map and time-slider notes](h3_wildfire/docs/map_notes.md)
 - [H3 results tables](h3_wildfire/artifacts/results_tables.md)
+- [Spatial block holdout metrics](h3_wildfire/artifacts/spatial_validation.json)
 
 ## Repository layout
 
@@ -73,7 +74,8 @@ deliverables above are the integrated notebook and `h3_wildfire/`.
   Baselines: train-only cell × month climatology, persistence logistic
   (1d/3d history), weather+wind, single all-feature LightGBM and equal average.
 - **Validation:** PR-AUC, ROC-AUC, Brier, log loss, top-10% lift, fire-season
-  breakdown, new/unburned vs continuation subsets, per-day precision@K.
+  breakdown, new/unburned vs continuation subsets, per-day precision@K, and a
+  contiguous eastern-strip spatial block holdout (207 cells, 7,754 km²).
 
 ### Results
 
@@ -86,7 +88,11 @@ The learned weights put most mass on fire history (0.837), weather (0.421) and
 terrain (0.259); road and settlement receive zero weight. New/unburned rows
 (PR-AUC 0.0114) are much harder than continuation rows (0.2752) — the model is
 better at monitoring continuing fire than predicting genuinely new fire starts.
-The full tables, meta weights, subgroup checks and SHAP diagnostics are in
+On a contiguous eastern-strip spatial holdout (207 cells, 7,754 km², 63
+positives in 2024), meta PR-AUC drops to **0.1079** (0.2282 on seen cells) and
+the single all-feature model reaches **0.1561**, showing a real spatial
+generalisation gap. The full tables, meta weights, subgroup checks, spatial
+block results and SHAP diagnostics are in
 [`h3_wildfire/artifacts/results_tables.md`](h3_wildfire/artifacts/results_tables.md)
 and [`h3_wildfire/README.md`](h3_wildfire/README.md).
 
@@ -122,6 +128,7 @@ python h3_wildfire/scripts/04_build_feature_store.py
 python h3_wildfire/scripts/05_train_specialists.py
 python h3_wildfire/scripts/07_make_report.py
 python h3_wildfire/scripts/06_predict_and_map.py
+python h3_wildfire/scripts/08_spatial_check.py   # optional contiguous block holdout
 ```
 
 Open-Meteo's free API has weighted hourly limits; the weather script caches each
@@ -165,9 +172,11 @@ caveats are in `h3_wildfire/docs/` and `h3_wildfire/README.md`.
 The H3 model predicts **AQUA_M-T detection likelihood**, not verified ignition
 or burned-area probability. Target-day reanalysis weather is a perfect-forecast
 upper bound; an operational day-ahead model needs archived forecast issue times.
-The model has no spatial-generalisation validation yet, the Pantanal is mostly
-flat, the reference-sensor footprint is comparable to an H3 res-6 cell, and
-WorldCover 2021 / OSM 2026 are fixed context for 2020–2024. These and other
+Temporal metrics are optimistic: a single coarse spatial holdout shows a clear
+generalisation gap (meta PR-AUC 0.108 on unseen cells vs 0.228 on seen cells),
+and full blocked spatial CV is future work. The Pantanal is mostly flat, the
+reference-sensor footprint is comparable to an H3 res-6 cell, and WorldCover
+2021 / OSM 2026 are fixed context for 2020–2024. These and other
 guardrails are listed in `h3_wildfire/docs/architecture.md` (section 9) and the
 review notes. Results are research/classroom risk scores, not emergency alerts.
 

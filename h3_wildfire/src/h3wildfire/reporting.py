@@ -91,6 +91,37 @@ def write_results(cfg: dict[str, Any]) -> Path:
         )
     lines.append("")
 
+    spatial_path = artifacts / "spatial_validation.json"
+    if spatial_path.exists():
+        spatial = json.loads(spatial_path.read_text(encoding="utf-8"))
+        h = spatial.get("holdout", {})
+        lines.append("## Spatial block holdout (contiguous eastern strip)\n")
+        lines.append(
+            f"Holdout: {h.get('cells', 0)} H3 cells, {h.get('parent_res4_cells', 0)} res-4 parents, "
+            f"{h.get('area_km2', 0):.0f} km² ({100 * h.get('fraction_of_aoi_cells', 0):.1f}% of cells). "
+            f"Base specialists and meta were trained without these cells. "
+            f"2024 holdout: {h.get('holdout_2024_rows', 0):,} rows, {h.get('holdout_2024_positives', 0)} positives. "
+            f"2023 holdout: {h.get('holdout_2023_positives', 0)} positives. "
+            "The 0.25° weather grid is only partially held out (10 of 22 holdout points shared; rest adjacent); prior fire history is not masked. This is one coarse blocked-label holdout, not full spatial CV.\n"
+        )
+        lines.append("| Model | Holdout 2024 PR-AUC | Holdout 2024 ROC-AUC | Holdout 2024 top-10% recall | Holdout lift | Seen 2024 PR-AUC |")
+        lines.append("|---|---:|---:|---:|---:|---:|")
+        def _sp_row(label: str, hold: dict[str, Any], seen: dict[str, Any]) -> str:
+            return (
+                f"| {label} | {hold.get('pr_auc', float('nan')):.4f} | "
+                f"{hold.get('roc_auc', float('nan')):.4f} | {hold.get('top10_recall', float('nan')):.3f} | "
+                f"{hold.get('top10_lift', float('nan')):.2f} | {seen.get('pr_auc', float('nan')):.4f} |"
+            )
+        meta_s = spatial.get("meta", {})
+        base_s = spatial.get("single_all_features_baseline", {})
+        pers_s = spatial.get("persistence_baseline", {})
+        clim_s = spatial.get("climatology_baseline", {})
+        lines.append(_sp_row("Meta combiner", meta_s.get("holdout_2024", {}), meta_s.get("seen_2024", {})))
+        lines.append(_sp_row("Single all-feature LightGBM", base_s.get("holdout_2024", {}), base_s.get("seen_2024", {})))
+        lines.append(_sp_row("Persistence logistic", pers_s.get("holdout_2024", {}), pers_s.get("seen_2024", {})))
+        lines.append(_sp_row("Climatology", clim_s.get("holdout_2024", {}), clim_s.get("seen_2024", {})))
+        lines.append("")
+
     lines.append("## Top mean-absolute SHAP features per specialist (test sample)\n")
     for name, info in metrics.get("specialists", {}).items():
         top = info.get("top_shap", [])[:5]
@@ -129,7 +160,7 @@ def write_results(cfg: dict[str, Any]) -> Path:
     lines.append("- Label is AQUA_M-T active-fire **detection**, not ignition or burned area.")
     lines.append("- Target-day ERA5 weather is a perfect-forecast upper bound; archived forecast issue times are not used.")
     lines.append("- 2020 is an extreme fire year in training; 2023 is mild; 2024 prevalence differs.")
-    lines.append("- Spatial generalisation is not validated; the eastern-strip flag was not excluded from base training.")
+    lines.append("- Temporal metrics are optimistic: a single contiguous spatial block holdout (207 cells, 7,754 km²; 63 holdout positives in 2024) shows meta PR-AUC 0.108 vs 0.228 on seen cells (single model 0.156 holdout, 0.243 seen). Weather grid is only partially held out (10/22 points shared; rest adjacent) and prior fire history was not masked; this is not full spatial CV.")
     lines.append("- Static specialists receive shared weather context; elevation is shared by wind and terrain.")
     lines.append("- Brier/log loss are dominated by the rare-event base rate; PR-AUC, top-10% lift and per-day ranking are more informative.")
     out = artifacts / "results_tables.md"

@@ -7,7 +7,7 @@ in the local workspace (`data/llm_reviews*`); this note records what changed.
 
 | Model | Focus | Main critique | Action taken in the MVP |
 |---|---|---|---|
-| Gemini 4 Argon | Validation and label persistence | Single 2023 split reused for calibration and stacking; static-only specialists are constant per cell; active-fire persistence inflates metrics; seasonality inflates pooled metrics; spatial holdout leaks | Removed per-model calibration; meta weights fit once on 2023, 2024 locked; static specialists get shared weather context; added persistence/climatology baselines, new/unburned vs continuation splits, fire-season metrics and per-day precision@K; spatial check explicitly deferred |
+| Gemini 4 Argon | Validation and label persistence | Single 2023 split reused for calibration and stacking; static-only specialists are constant per cell; active-fire persistence inflates metrics; seasonality inflates pooled metrics; spatial holdout leaks | Removed per-model calibration; meta weights fit once on 2023, 2024 locked; static specialists get shared weather context; added persistence/climatology baselines, new/unburned vs continuation splits, fire-season metrics and per-day precision@K; a contiguous spatial block holdout was added after the main run (full spatial CV still deferred) |
 | GLM-5.4 | Model architecture and calibration | Static models degenerate; feature overlap; calibration/meta double-dipping; sensor drift; target-day ERA5 is an oracle; 2020 dominates | AQUA_M-T reference-like labels; no per-model calibrators; meta on raw logits; overlap documented; perfect-weather and regime-shift caveats made explicit |
 | Qwen4 Max | Brazilian data and geospatial validity | All-satellite labels mix sensors; reference-satellite-only primary label; INPE derived fields are leakage; point-in-time contract; effective sample size; OSM/WorldCover feasibility | Primary labels restricted to AQUA_M-T and checked against `Brasil_sat_ref`; INPE `risco_fogo`/dry-days/precipitation excluded; 81-point weather and static-product caveats documented; static data delivered with WorldCover/DEM/OSM |
 | Kimi K3.1 Pro | Label and validation design | Separate persistence vs new-episode tasks; point-in-time forecast issue cutoff; merge static experts; require specialists to beat persistence and all-feature baselines; narrow MVP | Target labelled as detected active-fire occurrence; explicit persistence baselines and continuation/new-unburned subsets; forecast issue-time work deferred and stated; all-feature and persistence comparisons required in results; static experts retained with weather context to satisfy the project brief |
@@ -61,7 +61,13 @@ final run:
   all-feature single model is the comparator that tests whether this complexity
   is justified.
 - The reviewers asked for a true new-episode target and a spatial holdout.
-  Both are deferred: the current label is active-fire detection and the MVP
-  reports temporal validation only.
+  The new-episode target remains deferred (the primary label is active-fire
+  detection). A single contiguous eastern-strip block holdout was added after
+  the main run (`scripts/08_spatial_check.py`, `artifacts/spatial_validation.json`)
+  and shows a clear spatial gap: 2024 holdout meta PR-AUC 0.108 vs 0.228 on
+  seen cells, with the single all-feature model at 0.156 on holdout and 0.243 on
+  seen cells. This is one coarse blocked-label holdout (weather only partially
+  held out; prior fire history not masked); full blocked spatial CV remains
+  future work.
 - Forecast issue times are not available in the chosen historical source; the
   MVP is framed as retrospective/nowcast detection risk with reanalysis weather.

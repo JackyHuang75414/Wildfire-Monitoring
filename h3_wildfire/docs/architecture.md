@@ -233,10 +233,18 @@ season context. These are teaching proxies, not measured fuel models.
   the target day; climatology uses training years only; 2023 is not used for
   hyperparameter selection, and no per-specialist calibrator is fit before the
   meta stack.
-- **Spatial check:** the MVP reports temporal validation only. A contiguous
-  eastern-strip flag (`is_spatial_holdout`) is prepared for a future spatial
-  experiment, but a valid spatial check must exclude those cells from base-model
-  training and history features; that is deferred.
+- **Spatial check:** the primary evaluation is temporal, but a contiguous
+  eastern-strip block (207 H3 cells, 7 res-4 parents, 7,754 km², 16.3% of cells)
+  is excluded from base-specialist training and meta fitting and evaluated as
+  an unseen block in 2023/2024 (`scripts/08_spatial_check.py`,
+  `artifacts/spatial_validation.json`). Holdout 2024 has 75,762 rows / 63
+  positives (base 0.083%). Meta PR-AUC is 0.1079 on holdout versus 0.2282 on
+  seen cells; the single all-feature model is 0.1561 on holdout and 0.2425 on
+  seen cells. The 0.25° weather grid is only partially held out (10 of 22
+  holdout points shared, the rest adjacent); prior-year fire history is not
+  masked (18.5% of holdout-2024 rows have prior-year cell fire history). This is
+  one coarse blocked-label holdout, not full spatial CV; it shows a clear
+  spatial-generalisation gap.
 - **Metrics:** PR-AUC (primary, rare positive class), ROC-AUC, Brier score, log
   loss, top-10% precision/recall/lift, reliability/calibration; metrics
   separately for the July–November fire season, for new/unburned rows (no fire
@@ -299,6 +307,7 @@ h3_wildfire/
     05_train_specialists.py
     06_predict_and_map.py
     07_make_report.py
+    08_spatial_check.py
   docs/architecture.md
   docs/fire_ingest_notes.md
   docs/reference_label_validation.md
@@ -327,9 +336,9 @@ Core tables:
 - `artifacts/test_predictions.parquet`: specialist, meta, and baseline
   probabilities for 2024 with H3 cell, local date, label and spatial flag.
 - `artifacts/metrics.json`, `artifacts/meta.json`,
-  `artifacts/feature_groups.json`, `artifacts/results_tables.md`; per-model
-  joblib files under `artifacts/models/`; static map and time-slider HTML under
-  `artifacts/map/`.
+  `artifacts/feature_groups.json`, `artifacts/results_tables.md`,
+  `artifacts/spatial_validation.json`; per-model joblib files under
+  `artifacts/models/`; static map and time-slider HTML under `artifacts/map/`.
 - `artifacts/test_predictions.parquet` is the hand-off file for a future UI /
   Kimi 3-D scene; `data/processed/fire_cell_day_ref_summary.json` records the
   primary label counts.
@@ -360,9 +369,12 @@ Review-driven changes:
    2023, and 2024 is locked for one final evaluation.
 4. **Persistence and new/unburned vs continuation metrics** added, plus
    per-day precision@K and fire-season breakdowns.
-5. **Deferred/cut for the MVP:** full spatial cross-validation, archived
-   forecast issue times, cloud-cover covariates, per-group logistic models,
-   and OSM temporal reconstruction. These are listed as next steps.
+5. **Spatial check added:** a single contiguous eastern-strip block holdout was
+   run after the main results (207 cells, 7,754 km²; holdout 2024 meta PR-AUC
+   0.108, single model 0.156) and shows a spatial gap. **Still deferred/cut for
+   the MVP:** full blocked spatial cross-validation, archived forecast issue
+   times, cloud-cover covariates, per-group logistic models, and OSM temporal
+   reconstruction. These are listed as next steps.
 6. The independent reviews themselves are summarised in
    `docs/review_notes.md`.
 
@@ -388,8 +400,13 @@ Review-driven changes:
    time series here.
 6. **Scale:** FRP is intensity/size proxy, not burned area; H3 res 6 is coarse;
    the Pantanal is mostly flat; aspect and oxygen are weak features.
-7. **Spatial generalisation untested:** only temporal validation is reported.
-   The prepared spatial flag was not used to train/exclude cells in this MVP.
+7. **Spatial generalisation is weak and only partly tested:** a single contiguous
+   eastern-strip block was held out from training and evaluated (2024 holdout
+   PR-AUC 0.108 meta / 0.156 single model vs 0.228 / 0.232 on seen cells;
+   63 holdout positives). This is one coarse block with shared weather cells,
+   not full spatial cross-validation; holdout history was not recomputed with
+   holdout cells masked. Temporal metrics should not be read as new-region
+   performance.
 8. **Association, not causation:** road, wind, terrain and settlement effects
    are learned associations. Causal claims need experiments or physical models.
 9. **No operational alerts:** output is a research risk score. Human review and

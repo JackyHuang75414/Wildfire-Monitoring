@@ -52,6 +52,17 @@ Intercept: 4.1041. Weights are not causal or independent domain attributions.
 | Persistence logistic | 100 | 0.2620 | 0.123 | 0.2330 | 0.212 | 0.1865 | 0.329 |
 | Climatology | 100 | 0.0320 | 0.012 | 0.0260 | 0.018 | 0.0290 | 0.057 |
 
+## Spatial block holdout (contiguous eastern strip)
+
+Holdout: 207 H3 cells, 7 res-4 parents, 7754 km² (16.3% of cells). Base specialists and meta were trained without these cells. 2024 holdout: 75,762 rows, 63 positives. 2023 holdout: 55 positives. The 0.25° weather grid is only partially held out (10 of 22 holdout points shared; rest adjacent); prior fire history is not masked. This is one coarse blocked-label holdout, not full spatial CV.
+
+| Model | Holdout 2024 PR-AUC | Holdout 2024 ROC-AUC | Holdout 2024 top-10% recall | Holdout lift | Seen 2024 PR-AUC |
+|---|---:|---:|---:|---:|---:|
+| Meta combiner | 0.1079 | 0.8485 | 0.698 | 6.98 | 0.2282 |
+| Single all-feature LightGBM | 0.1561 | 0.8737 | 0.683 | 6.83 | 0.2425 |
+| Persistence logistic | 0.0890 | 0.7505 | 0.524 | 5.24 | 0.1632 |
+| Climatology | 0.0008 | 0.5000 | 0.048 | 0.48 | 0.0166 |
+
 ## Top mean-absolute SHAP features per specialist (test sample)
 
 ### weather
@@ -159,6 +170,6 @@ _Reference-like labels: AQUA_M-T rows from focos_br_todos-sats. INPE Brasil_sat_
 - Label is AQUA_M-T active-fire **detection**, not ignition or burned area.
 - Target-day ERA5 weather is a perfect-forecast upper bound; archived forecast issue times are not used.
 - 2020 is an extreme fire year in training; 2023 is mild; 2024 prevalence differs.
-- Spatial generalisation is not validated; the eastern-strip flag was not excluded from base training.
+- Temporal metrics are optimistic: a single contiguous spatial block holdout (207 cells, 7,754 km²; 63 holdout positives in 2024) shows meta PR-AUC 0.108 vs 0.228 on seen cells (single model 0.156 holdout, 0.243 seen). Weather grid is only partially held out (10/22 points shared; rest adjacent) and prior fire history was not masked; this is not full spatial CV.
 - Static specialists receive shared weather context; elevation is shared by wind and terrain.
 - Brier/log loss are dominated by the rare-event base rate; PR-AUC, top-10% lift and per-day ranking are more informative.
