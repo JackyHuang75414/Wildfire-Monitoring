@@ -41,6 +41,7 @@ labels come from satellite fire detections.
 - [Phase-2 spread-engine notes](h3_wildfire/docs/spread_notes.md)
 - [Phase-2 interactive demo notes](h3_wildfire/docs/demo_notes.md)
 - [Phase-2 architecture and workflow](h3_wildfire/docs/phase2_bridge_spread_demo.md)
+- [Phase-2 short presentation (PPTX, 8 slides)](h3_wildfire/docs/presentation/Pantanal_FireBridge_Phase2.pptx)
 
 ## Repository layout
 
