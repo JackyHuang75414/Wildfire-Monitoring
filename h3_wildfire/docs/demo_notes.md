@@ -43,8 +43,9 @@ python demo/verify_demo.py --base-url http://127.0.0.1:8765/
 | `demo/static/style.css` | Visual system and responsive layout |
 | `demo/static/vendor/leaflet/` | Vendored Leaflet 1.9.4 (no CDN required) |
 | `demo/static/assets/logo.png` | User-supplied circular Pantanal emblem (tuiuiú, fire, bridge, wetland); 512 px PNG, `border-radius: 50%`, 40 px header + favicon |
+| `demo/static/assets/topbar_pantanal.jpg` | Stitched 4080×254 Pantanal wildlife strip; tiled `#topbar` background at 50% transparency |
 | `demo/verify_demo.py` | Headless Chromium verification (62 core checks + optional informational OSM tile row) |
-| `demo/verification_report.json` | Latest report: 63/63 passed (62 core + OSM info row), 0 console/page errors |
+| `demo/verification_report.json` | Latest report: 62/62 passed (63/63 when the optional OSM info row is present), 0 console/page errors |
 | `demo/screenshots/` | 10 desktop/mobile screenshots from the latest run |
 
 ## 3. API
@@ -75,8 +76,11 @@ cached per (rounded lat/lon, date, hour, horizon).
   Brand-mark notes are in [`logo_notes.md`](logo_notes.md). The **topbar is
   compact** (54 px desktop / 86 px mobile; 40 px/34 px logo) after removing the
   separate kicker line and inlining the date/hour labels; the map gets the
-  reclaimed height. Model logic, API routes, defaults and disclosure
-  wording/numbers were not changed.
+  reclaimed height. Its background is the tiled Pantanal wildlife strip
+  (`assets/topbar_pantanal.jpg`, stitched from three illustration strips):
+  `background-size: auto 100%` fills by height, `background-repeat: repeat`
+  tiles it, and a 50% deep-green veil makes it 50% transparent. Model logic,
+  API routes, defaults and disclosure wording/numbers were not changed.
 - **Likelihood layer opacity (important):** the H3 "Detection likelihood"
   overlay is drawn at **40% fill opacity** in the normal view, so the OSM
   basemap remains visible beneath the cells; it is dimmed to ~13% while the
@@ -150,9 +154,9 @@ cached per (rounded lat/lon, date, hour, horizon).
 `demo/verify_demo.py` runs headless Chromium against a running server and
 writes `demo/verification_report.json` plus screenshots. The latest run:
 
-- **63/63 checks passed** (62 core checks plus an optional informational OSM
-  tile-failure row added when tiles fail), 0 console errors, 0 uncaught page
-  errors, 0 failed application requests (OSM tiles excluded).
+- **62/62 checks passed** (63/63 when the optional informational OSM
+  tile-failure row is added), 0 console errors, 0 uncaught page errors, 0 failed
+  application requests (OSM tiles excluded).
 - Covers: real bridge/spread modes; HUD disclosures; score-view switches;
   persistence/burn warnings; default clean ignition; top-cell ordering; weight
   rows and context cards; all four what-if presets (score changes, `p_fixed`

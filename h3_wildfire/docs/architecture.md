@@ -507,8 +507,12 @@ end-to-end workflow, equations and data flow are in
 - Brand: the user-supplied circular Pantanal emblem (tuiuiú + fire + bridge +
   wetland water; `demo/static/assets/logo.png`, `border-radius: 50%`) at 40 px
   in the header (34 px mobile) + favicon, in a deep-green/river-blue/gold
-  "Field Observatory" shell. The compact topbar is 54 px desktop / 86 px mobile
-  (was 77/106 px; separate kicker removed, date/hour labels inlined). The
+  "Field Observatory" shell. The tiled topbar background is a Pantanal wildlife
+  strip stitched from three illustration strips (`topbar_pantanal.jpg`):
+  `background-size: auto 100%`, `background-repeat: repeat`, with a 50%
+  deep-green veil (50% transparent image). The compact topbar is 54 px desktop
+  / 86 px mobile (was 77/106 px; separate kicker removed, date/hour labels
+  inlined). The
   Detection likelihood H3 layer uses **40% fill opacity** in normal view (13%
   during spread) so the OSM basemap remains visible; the layer panel and legend
   label the 40% fill. See `docs/logo_notes.md`.
@@ -516,8 +520,9 @@ end-to-end workflow, equations and data flow are in
   `86a85baf7ffffff` is a separate persistence warning. `--strict` disables mock
   fallback; otherwise the server labels mocks in `/api/health` and the UI.
 - `demo/verify_demo.py` runs 62 core Playwright checks (plus an optional
-  informational OSM tile-failure row; all pass, latest run 63/63, 0 console/page
-  errors) and writes `demo/verification_report.json` plus 10 screenshots.
+  informational OSM tile-failure row; all pass, latest run 62/62, or 63/63 with
+  the info row; 0 console/page errors) and writes
+  `demo/verification_report.json` plus 10 screenshots.
 - How the seven small models connect and how data flows is summarised in
   [`docs/model_dataflow.md`](model_dataflow.md), with rendered diagrams in
   [`docs/diagrams/`](diagrams/) (model connections and end-to-end data flow).

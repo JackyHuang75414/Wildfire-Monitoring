@@ -27,7 +27,7 @@ fork.
 | Static | ESA WorldCover 2021 (10 m), Copernicus DEM GLO-30, OSM roads/places (snapshot 2026) |
 | Models | 7 shallow-LightGBM specialists + non-negative logistic meta; Phase 2: dynamic softmax gate + pooled cross-domain bridge, res-8 kinematic spread |
 | Evaluation | temporal holdout, PR-AUC/ROC-AUC/Brier/loss, top-10% lift, fire season, new/unburned vs continuation, per-day precision@K; Phase 2 bridge ablations, gate slices, what-if and spread self-tests; Phase-1 spatial block reference (BridgeNet holdout not evaluated) |
-| Status | Phase 1 MVP + Phase 2 BridgeNet, local spread engine and interactive Leaflet demo implemented and verified (Playwright: 62 core checks + optional informational OSM tile row; latest run 63/63) |
+| Status | Phase 1 MVP + Phase 2 BridgeNet, local spread engine and interactive Leaflet demo implemented and verified (Playwright: 62/62 core; 63/63 with the optional informational OSM tile row) |
 
 ## Data and label definition
 
@@ -277,7 +277,10 @@ header + favicon) and a deep-green/river-blue/gold "Field Observatory" visual
 system; the Detection likelihood H3 overlay is drawn at **40% fill opacity** in
 the normal view (13% while spread is active) so the OSM basemap stays visible.
 The topbar is compact (54 px desktop / 86 px mobile, 40 px logo) to leave more
-room for the map. Brand-mark notes are in [`docs/logo_notes.md`](docs/logo_notes.md).
+room for the map; its background is a tiled Pantanal wildlife collage
+(`demo/static/assets/topbar_pantanal.jpg`, stitched from three illustration
+strips) scaled by height, repeated, and 50% transparent over the deep-green
+header. Brand-mark notes are in [`docs/logo_notes.md`](docs/logo_notes.md).
 
 ```bash
 python h3_wildfire/demo/server.py --port 8765 --strict
@@ -292,8 +295,8 @@ ignition with spread animation and isochrones, and persistent HUD disclosures
 fixed / 0.156 single, BridgeNet holdout not evaluated; base rate 0.194%;
 unvalidated spread heuristic). The default ignition is the
 clean unburned cell; the burned top cell is a separate persistence warning.
-The latest Playwright run passed **63/63 checks** (62 core checks plus the
-optional informational OSM tile-failure row) with no console/page errors;
+The latest Playwright run passed **62/62 checks** (**63/63** when the optional
+informational OSM tile-failure row is added) with no console/page errors;
 see [`demo/verification_report.json`](demo/verification_report.json) and
 [`demo/screenshots/`](demo/screenshots/).
 

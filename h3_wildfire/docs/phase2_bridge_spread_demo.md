@@ -244,7 +244,10 @@ python demo/server.py --port 8765 --strict
   `border-radius: 50%`) at 40 px/34 px in the header + favicon, with a
   deep-green/river-blue/gold "Field Observatory" shell (see
   `docs/logo_notes.md`). The compact topbar is 54 px desktop / 86 px mobile
-  (down from 77/106 px) to leave more room for the map. The **Detection
+  (down from 77/106 px) to leave more room for the map; its background is the
+  tiled Pantanal wildlife strip `topbar_pantanal.jpg` (three illustration
+  strips stitched), `auto 100%` by height, repeated, with a 50% deep-green veil
+  for 50% transparency. The **Detection
   likelihood** H3 layer is 40% fill opacity in the normal view (13% while
   spread is active) so the OSM basemap stays visible; both the layer panel and
   legend label the 40% fill.
@@ -268,8 +271,9 @@ python demo/server.py --port 8765 --strict
   misses (28 observed; top-10 7 observed / 10 burned), worst observed rank
   903/1,273, persistence share 66.6%, holdout gap and methods.
 - **Verification:** `demo/verify_demo.py` — 62 core checks plus an optional
-  informational OSM tile-failure row (latest run 63/63), 0 console/page errors,
-  0 failed app requests; 10 canonical screenshots in `demo/screenshots/`.
+  informational OSM tile-failure row (latest run 62/62, or 63/63 with the info
+  row), 0 console/page errors, 0 failed app requests; 10 canonical screenshots
+  in `demo/screenshots/`.
 
 Server API: `/api/health`, `/api/meta`, `/api/dates`, `/api/risk?date=`,
 `/api/cell?date=&h3=`, `/api/spread?lat=&lon=&date=&hour=&horizon=`,

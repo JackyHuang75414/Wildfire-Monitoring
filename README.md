@@ -189,9 +189,11 @@ weight bars, context cards, curated what-if presets, burn warnings and a visible
 Evidence/failure card (peak false alarm, persistence confound, holdout gap).
 The header uses the user-supplied circular Pantanal emblem (tuiuiú, fire,
 bridge, wetland water; `h3_wildfire/demo/static/assets/logo.png`) in a compact
-topbar, and the Detection likelihood overlay is at 40% opacity so the basemap
-stays visible. Playwright verification: **62 core checks plus an optional
-informational OSM tile row (latest run 63/63), 0 console/page errors**;
+topbar; its background is a tiled Pantanal wildlife collage
+(`topbar_pantanal.jpg`, stitched from three strips, scaled by height, repeated,
+50% transparent). The Detection likelihood overlay is at 40% opacity so the
+basemap stays visible. Playwright verification: **62/62 core checks (63/63 with
+the optional informational OSM tile row), 0 console/page errors**;
 screenshots in
 [`h3_wildfire/demo/screenshots/`](h3_wildfire/demo/screenshots/). The server
 requires the locally built data/artifacts (not a standalone clone-and-run);

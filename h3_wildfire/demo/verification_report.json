@@ -1,7 +1,7 @@
 {
-  "generated_utc": "2026-12-17T14:49:56Z",
+  "generated_utc": "2026-12-17T15:13:53Z",
   "base_url": "http://127.0.0.1:8765/",
-  "elapsed_sec": 23.1,
+  "elapsed_sec": 24.5,
   "server": {
     "health": {
       "status": "ok",
@@ -25,8 +25,8 @@
     "default_date": "2024-09-12"
   },
   "summary": {
-    "checks": 63,
-    "passed": 63,
+    "checks": 62,
+    "passed": 62,
     "failed": 0,
     "console_errors": 0,
     "page_errors": 0
@@ -397,11 +397,6 @@
       "name": "no failed application requests (OSM tiles excluded)",
       "ok": true,
       "detail": []
-    },
-    {
-      "name": "OSM tile fetch failures (informational)",
-      "ok": true,
-      "detail": "21 tile(s) failed; overlays unaffected"
     }
   ],
   "screenshots": [
@@ -418,29 +413,7 @@
   ],
   "console_errors": [],
   "page_errors": [],
-  "failed_requests": [
-    "https://tile.openstreetmap.org/8/87/140.png :: net::ERR_ABORTED",
-    "https://tile.openstreetmap.org/8/88/140.png :: net::ERR_ABORTED",
-    "https://tile.openstreetmap.org/8/87/139.png :: net::ERR_ABORTED",
-    "https://tile.openstreetmap.org/8/88/139.png :: net::ERR_ABORTED",
-    "https://tile.openstreetmap.org/8/87/141.png :: net::ERR_ABORTED",
-    "https://tile.openstreetmap.org/8/88/141.png :: net::ERR_ABORTED",
-    "https://tile.openstreetmap.org/8/89/140.png :: net::ERR_ABORTED",
-    "https://tile.openstreetmap.org/8/86/141.png :: net::ERR_ABORTED",
-    "https://tile.openstreetmap.org/8/88/138.png :: net::ERR_ABORTED",
-    "https://tile.openstreetmap.org/8/87/142.png :: net::ERR_ABORTED",
-    "https://tile.openstreetmap.org/8/88/142.png :: net::ERR_ABORTED",
-    "https://tile.openstreetmap.org/8/89/138.png :: net::ERR_ABORTED",
-    "https://tile.openstreetmap.org/8/90/140.png :: net::ERR_ABORTED",
-    "https://tile.openstreetmap.org/8/86/142.png :: net::ERR_ABORTED",
-    "https://tile.openstreetmap.org/8/89/142.png :: net::ERR_ABORTED",
-    "https://tile.openstreetmap.org/8/85/139.png :: net::ERR_ABORTED",
-    "https://tile.openstreetmap.org/8/85/141.png :: net::ERR_ABORTED",
-    "https://tile.openstreetmap.org/8/90/141.png :: net::ERR_ABORTED",
-    "https://tile.openstreetmap.org/8/85/138.png :: net::ERR_ABORTED",
-    "https://tile.openstreetmap.org/8/90/138.png :: net::ERR_ABORTED",
-    "https://tile.openstreetmap.org/8/90/142.png :: net::ERR_ABORTED"
-  ],
+  "failed_requests": [],
   "notes": [
     "Verification runs against the local demo server; numbers are read from the running API and not re-derived.",
     "Screenshots are captured headless at 1600x1000 (desktop) and 390x844 (mobile); OSM basemap is optional.",
