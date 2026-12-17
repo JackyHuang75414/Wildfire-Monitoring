@@ -1,0 +1,17 @@
+h3>=4.5
+lightgbm>=4.7
+scikit-learn>=1.8
+pandas>=2.2
+numpy>=2.0
+pyarrow>=18
+geopandas>=1.2
+shapely>=2.0
+rasterio>=1.4
+osmnx>=2.2
+pyproj>=3.7
+cartopy>=0.24
+requests>=2.32
+pyyaml>=6
+scipy>=1.15
+matplotlib>=3.8
+joblib>=1.3

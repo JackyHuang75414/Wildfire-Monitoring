@@ -1,0 +1,33 @@
+{
+  "specialists": [
+    "weather",
+    "wind",
+    "fire_history",
+    "road",
+    "terrain",
+    "settlement",
+    "fuel"
+  ],
+  "weights": {
+    "weather": 0.42144080317834526,
+    "wind": 0.031133924839177547,
+    "fire_history": 0.8370745607369882,
+    "road": 0.0,
+    "terrain": 0.25890789881809817,
+    "settlement": 0.0,
+    "fuel": 0.02679968200842195
+  },
+  "normalized_weights": {
+    "weather": 0.26752084642918283,
+    "wind": 0.019763093328470815,
+    "fire_history": 0.5313555149949037,
+    "road": 0.0,
+    "terrain": 0.16434872873405196,
+    "settlement": 0.0,
+    "fuel": 0.017011816513390628
+  },
+  "intercept": 4.104053238321727,
+  "calibration_split": "2023-01-01..2023-12-31",
+  "test_split": "2024-01-01..2024-12-31",
+  "note": "Non-negative logistic stack of raw specialist probabilities on logit scale. Meta weights fitted on 2023-01-01..2023-12-31; 2024-01-01..2024-12-31 held out. No per-specialist Platt calibration was used, avoiding calibration/meta double dipping."
+}

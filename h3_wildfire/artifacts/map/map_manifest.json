@@ -1,0 +1,446 @@
+{
+  "generated_utc": "2026-12-17T11:09:49Z",
+  "generator": "scripts/06_predict_and_map.py",
+  "runtime_sec": 9.29,
+  "title": "Pantanal_E - H3 wildfire detection-risk proxy",
+  "aoi_name": "Pantanal_E",
+  "inputs": {
+    "predictions": "D:\\\u8f6f\u4ef6\u5de5\u7a0b\\L3 \u7b2c\u4e00\u5b78\u671f\\Semaine LXP M2 PEx & INGE-3\\Efrei\\h3_wildfire\\artifacts\\test_predictions.parquet",
+    "predictions_display": "artifacts/test_predictions.parquet",
+    "grid": "D:\\\u8f6f\u4ef6\u5de5\u7a0b\\L3 \u7b2c\u4e00\u5b78\u671f\\Semaine LXP M2 PEx & INGE-3\\Efrei\\h3_wildfire\\data\\grid\\Pantanal_E_res6_cells.parquet",
+    "n_prediction_rows": 465918,
+    "n_grid_cells": 1273,
+    "n_dates": 366,
+    "date_min": "2024-01-01",
+    "date_max": "2024-12-31",
+    "extra_prediction_cells_dropped": 0,
+    "grid_cells_without_predictions": 0,
+    "missing_probability_cell_days": 0,
+    "missing_label_values": 0,
+    "run_label": "test-year predictions"
+  },
+  "probability": {
+    "column": "p_final",
+    "min": 1.895969926259548e-05,
+    "max": 0.9486798034189519,
+    "missing": 0,
+    "bins": {
+      "thresholds": [
+        0.0001,
+        0.0002,
+        0.0003,
+        0.0005,
+        0.001,
+        0.005,
+        0.02
+      ],
+      "labels": [
+        "< 1e-4",
+        "1e-4 - 2e-4",
+        "2e-4 - 3e-4",
+        "3e-4 - 5e-4",
+        "5e-4 - 1e-3",
+        "1e-3 - 5e-3",
+        "5e-3 - 2e-2",
+        ">= 2e-2"
+      ],
+      "colors": [
+        "#ffffcc",
+        "#ffeda0",
+        "#fed976",
+        "#feb24c",
+        "#fd8d3c",
+        "#fc4e2a",
+        "#e31a1c",
+        "#b10026"
+      ],
+      "missing_color": "#d9d9d9",
+      "note": "fixed across all dates; bin k is [lower, upper), last bin unbounded above"
+    }
+  },
+  "labels": {
+    "column": "label",
+    "definition": "label == 1: at least one AQUA_M-T active-fire detection in the cell on that local day (reference-like label; observed positive cells); label == 0: no AQUA_M-T detection in the reference table (not proof of no fire).",
+    "observed_positive_cell_days": 903,
+    "observed_cells": 287,
+    "dates_with_observed_positives": 100
+  },
+  "selection": {
+    "date": "2024-09-12",
+    "day_index": 255,
+    "selection_metric": "top10_mean",
+    "selection_metric_text": "top-10 mean p_final",
+    "selection_value": 0.8639154310357128,
+    "selection_reason": "user-specified date (--date)",
+    "user_specified": true,
+    "daily": {
+      "n_valid": 1273,
+      "p_sum": 76.03476437100966,
+      "p_max": 0.9252158524169494,
+      "top10_mean": 0.8639154310357128,
+      "n_observed": 28
+    },
+    "top_cells": [
+      {
+        "rank": 1,
+        "h3_cell": "86a85baf7ffffff",
+        "p_final": 0.9252158524169494,
+        "observed": true
+      },
+      {
+        "rank": 2,
+        "h3_cell": "86a8594c7ffffff",
+        "p_final": 0.890003645857592,
+        "observed": true
+      },
+      {
+        "rank": 3,
+        "h3_cell": "86a85bb2fffffff",
+        "p_final": 0.8823366230511492,
+        "observed": false
+      },
+      {
+        "rank": 4,
+        "h3_cell": "86a85bb1fffffff",
+        "p_final": 0.866609333386029,
+        "observed": false
+      },
+      {
+        "rank": 5,
+        "h3_cell": "86a85868fffffff",
+        "p_final": 0.8614544563613132,
+        "observed": true
+      },
+      {
+        "rank": 6,
+        "h3_cell": "86a859d0fffffff",
+        "p_final": 0.8600362046423374,
+        "observed": true
+      },
+      {
+        "rank": 7,
+        "h3_cell": "86a8594d7ffffff",
+        "p_final": 0.8553190404304458,
+        "observed": true
+      },
+      {
+        "rank": 8,
+        "h3_cell": "86a85861fffffff",
+        "p_final": 0.8395398646913982,
+        "observed": true
+      },
+      {
+        "rank": 9,
+        "h3_cell": "86a85bb17ffffff",
+        "p_final": 0.8365710958176261,
+        "observed": true
+      },
+      {
+        "rank": 10,
+        "h3_cell": "86a85bb07ffffff",
+        "p_final": 0.8220681937022878,
+        "observed": false
+      }
+    ],
+    "observed_cells": [
+      {
+        "h3_cell": "86a85baf7ffffff",
+        "p_final": 0.9252158524169494,
+        "cell_index": 817
+      },
+      {
+        "h3_cell": "86a8594c7ffffff",
+        "p_final": 0.890003645857592,
+        "cell_index": 459
+      },
+      {
+        "h3_cell": "86a85868fffffff",
+        "p_final": 0.8614544563613132,
+        "cell_index": 167
+      },
+      {
+        "h3_cell": "86a859d0fffffff",
+        "p_final": 0.8600362046423374,
+        "cell_index": 634
+      },
+      {
+        "h3_cell": "86a8594d7ffffff",
+        "p_final": 0.8553190404304458,
+        "cell_index": 461
+      },
+      {
+        "h3_cell": "86a85861fffffff",
+        "p_final": 0.8395398646913982,
+        "cell_index": 155
+      },
+      {
+        "h3_cell": "86a85bb17ffffff",
+        "p_final": 0.8365710958176261,
+        "cell_index": 820
+      },
+      {
+        "h3_cell": "86a858687ffffff",
+        "p_final": 0.8179000179122272,
+        "cell_index": 166
+      },
+      {
+        "h3_cell": "86a85bb27ffffff",
+        "p_final": 0.8149547383019197,
+        "cell_index": 822
+      },
+      {
+        "h3_cell": "86a85b56fffffff",
+        "p_final": 0.814592066850342,
+        "cell_index": 744
+      },
+      {
+        "h3_cell": "86a8594f7ffffff",
+        "p_final": 0.79471454028713,
+        "cell_index": 465
+      },
+      {
+        "h3_cell": "86a85b197ffffff",
+        "p_final": 0.7896999865324731,
+        "cell_index": 721
+      },
+      {
+        "h3_cell": "86a858247ffffff",
+        "p_final": 0.7854785343135197,
+        "cell_index": 63
+      },
+      {
+        "h3_cell": "86a85ea2fffffff",
+        "p_final": 0.7822497498931534,
+        "cell_index": 1244
+      },
+      {
+        "h3_cell": "86a85b187ffffff",
+        "p_final": 0.7748713923479181,
+        "cell_index": 719
+      },
+      {
+        "h3_cell": "86a85860fffffff",
+        "p_final": 0.7599058655098596,
+        "cell_index": 153
+      },
+      {
+        "h3_cell": "86a85b54fffffff",
+        "p_final": 0.747928000860567,
+        "cell_index": 740
+      },
+      {
+        "h3_cell": "86a85ea0fffffff",
+        "p_final": 0.7357485091701237,
+        "cell_index": 1240
+      },
+      {
+        "h3_cell": "86a859d2fffffff",
+        "p_final": 0.6886940952764355,
+        "cell_index": 638
+      },
+      {
+        "h3_cell": "86a858257ffffff",
+        "p_final": 0.6825713928952433,
+        "cell_index": 65
+      },
+      {
+        "h3_cell": "86a859d07ffffff",
+        "p_final": 0.6806799400374028,
+        "cell_index": 633
+      },
+      {
+        "h3_cell": "86a859d1fffffff",
+        "p_final": 0.6707040413170461,
+        "cell_index": 636
+      },
+      {
+        "h3_cell": "86a85b0a7ffffff",
+        "p_final": 0.6402196710540342,
+        "cell_index": 702
+      },
+      {
+        "h3_cell": "86a85b567ffffff",
+        "p_final": 0.635123452315065,
+        "cell_index": 743
+      },
+      {
+        "h3_cell": "86a858277ffffff",
+        "p_final": 0.6165579789053391,
+        "cell_index": 69
+      },
+      {
+        "h3_cell": "86a85ea07ffffff",
+        "p_final": 0.5119789283494264,
+        "cell_index": 1239
+      },
+      {
+        "h3_cell": "86a85bb8fffffff",
+        "p_final": 0.28317496148080545,
+        "cell_index": 833
+      },
+      {
+        "h3_cell": "86a859a87ffffff",
+        "p_final": 0.005217567013710851,
+        "cell_index": 584
+      }
+    ]
+  },
+  "outputs": {
+    "png": {
+      "path": "D:\\\u8f6f\u4ef6\u5de5\u7a0b\\L3 \u7b2c\u4e00\u5b78\u671f\\Semaine LXP M2 PEx & INGE-3\\Efrei\\h3_wildfire\\artifacts\\map\\risk_map_2024-09-12.png",
+      "bytes": 853681,
+      "date": "2024-09-12",
+      "dpi": 150,
+      "n_cells": 1273,
+      "n_observed": 28,
+      "top_cells": [
+        {
+          "rank": 1,
+          "h3_cell": "86a85baf7ffffff",
+          "p_final": 0.9252158524169494,
+          "observed": true
+        },
+        {
+          "rank": 2,
+          "h3_cell": "86a8594c7ffffff",
+          "p_final": 0.890003645857592,
+          "observed": true
+        },
+        {
+          "rank": 3,
+          "h3_cell": "86a85bb2fffffff",
+          "p_final": 0.8823366230511492,
+          "observed": false
+        },
+        {
+          "rank": 4,
+          "h3_cell": "86a85bb1fffffff",
+          "p_final": 0.866609333386029,
+          "observed": false
+        },
+        {
+          "rank": 5,
+          "h3_cell": "86a85868fffffff",
+          "p_final": 0.8614544563613132,
+          "observed": true
+        },
+        {
+          "rank": 6,
+          "h3_cell": "86a859d0fffffff",
+          "p_final": 0.8600362046423374,
+          "observed": true
+        },
+        {
+          "rank": 7,
+          "h3_cell": "86a8594d7ffffff",
+          "p_final": 0.8553190404304458,
+          "observed": true
+        },
+        {
+          "rank": 8,
+          "h3_cell": "86a85861fffffff",
+          "p_final": 0.8395398646913982,
+          "observed": true
+        },
+        {
+          "rank": 9,
+          "h3_cell": "86a85bb17ffffff",
+          "p_final": 0.8365710958176261,
+          "observed": true
+        },
+        {
+          "rank": 10,
+          "h3_cell": "86a85bb07ffffff",
+          "p_final": 0.8220681937022878,
+          "observed": false
+        }
+      ]
+    },
+    "html": {
+      "path": "D:\\\u8f6f\u4ef6\u5de5\u7a0b\\L3 \u7b2c\u4e00\u5b78\u671f\\Semaine LXP M2 PEx & INGE-3\\Efrei\\h3_wildfire\\artifacts\\map\\risk_map_time_slider.html",
+      "bytes": 1701545,
+      "n_cells": 1273,
+      "n_dates": 366,
+      "n_probabilities": 465918,
+      "prob_quantization": "1/100000",
+      "coord_decimals": 5,
+      "leaflet": {
+        "css": "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css",
+        "js": "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js",
+        "version": "1.9.4"
+      },
+      "selected_date": "2024-09-12",
+      "initial_top_cells": [
+        {
+          "rank": 1,
+          "h3_cell": "86a85baf7ffffff",
+          "p_final": 0.9252158524169494,
+          "observed": true
+        },
+        {
+          "rank": 2,
+          "h3_cell": "86a8594c7ffffff",
+          "p_final": 0.890003645857592,
+          "observed": true
+        },
+        {
+          "rank": 3,
+          "h3_cell": "86a85bb2fffffff",
+          "p_final": 0.8823366230511492,
+          "observed": false
+        },
+        {
+          "rank": 4,
+          "h3_cell": "86a85bb1fffffff",
+          "p_final": 0.866609333386029,
+          "observed": false
+        },
+        {
+          "rank": 5,
+          "h3_cell": "86a85868fffffff",
+          "p_final": 0.8614544563613132,
+          "observed": true
+        },
+        {
+          "rank": 6,
+          "h3_cell": "86a859d0fffffff",
+          "p_final": 0.8600362046423374,
+          "observed": true
+        },
+        {
+          "rank": 7,
+          "h3_cell": "86a8594d7ffffff",
+          "p_final": 0.8553190404304458,
+          "observed": true
+        },
+        {
+          "rank": 8,
+          "h3_cell": "86a85861fffffff",
+          "p_final": 0.8395398646913982,
+          "observed": true
+        },
+        {
+          "rank": 9,
+          "h3_cell": "86a85bb17ffffff",
+          "p_final": 0.8365710958176261,
+          "observed": true
+        },
+        {
+          "rank": 10,
+          "h3_cell": "86a85bb07ffffff",
+          "p_final": 0.8220681937022878,
+          "observed": false
+        }
+      ]
+    },
+    "manifest": "D:\\\u8f6f\u4ef6\u5de5\u7a0b\\L3 \u7b2c\u4e00\u5b78\u671f\\Semaine LXP M2 PEx & INGE-3\\Efrei\\h3_wildfire\\artifacts\\map\\map_manifest.json"
+  },
+  "notes": [
+    "p_final is a detection-risk proxy, not an ignition or burned-area probability.",
+    "Observed fire = AQUA_M-T positive cell-day (label=1); reference-like labels.",
+    "The HTML embeds all dates; p_final is rounded to 5 decimals and coordinates to 5 decimals.",
+    "Leaflet 1.9.4 is loaded from unpkg.com; the rest of the HTML is self-contained.",
+    "No basemap (tiles) is used; PNG and HTML share the same fixed probability bins.",
+    "Time slider is retrospective; no 3D or forecasting UI is included."
+  ]
+}

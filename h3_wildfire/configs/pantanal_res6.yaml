@@ -1,0 +1,112 @@
+# H3 Wildfire MVP configuration
+# Pilot: eastern Pantanal (Brazil), H3 resolution 6, daily time step.
+# The target is the occurrence of at least one INPE active-fire detection in a
+# cell during the target local day. It is a proxy for wildfire occurrence, not a
+# verified ignition or burned-area probability.
+
+project:
+  name: h3_wildfire_pantanal_res6
+
+aoi:
+  name: Pantanal_E
+  # min_lon, min_lat, max_lon, max_lat (WGS84)
+  bbox_wgs84: [-57.0, -18.0, -55.0, -16.0]
+  country: Brazil
+
+h3:
+  resolution: 6
+  parent_resolution_for_spatial_blocks: 4
+
+time:
+  timezone: America/Cuiaba
+  history_start: "2019-01-01"
+  train_start: "2020-01-01"
+  train_end: "2022-12-31"
+  calibration_start: "2023-01-01"
+  calibration_end: "2023-12-31"
+  test_start: "2024-01-01"
+  test_end: "2024-12-31"
+  # MVP uses one row per cell per local day. 1h/3h/6h is the next extension.
+  step_hours: 24
+  horizon_hours: 24
+
+labels:
+  source: INPE BDQueimadas
+  # Raw ingestion uses all satellites; primary labels use the AQUA_M-T subset,
+  # which matches INPE's reference-satellite product (Brasil_sat_ref) to ~99%
+  # on cell-days while retaining FRP. This avoids mixing geostationary and
+  # polar sensors with very different detection rates.
+  product: focos_br_todos-sats
+  reference_satellite: AQUA_M-T
+  primary_table: data/processed/fire_cell_day_ref.parquet
+  secondary_table: data/processed/fire_cell_day.parquet
+  base_url: https://dataserver-coids.inpe.br/queimadas/queimadas/focos/csv/anual/Brasil_todos_sats/
+  reference_url: https://dataserver-coids.inpe.br/queimadas/queimadas/focos/csv/anual/Brasil_sat_ref/
+  years: [2019, 2020, 2021, 2022, 2023, 2024]
+  target: reference_active_fire_day
+  positive_rule: at least one AQUA_M-T active-fire detection in the H3 cell during the target local day
+  time_field: data_pas
+  lat_field: latitude
+  lon_field: longitude
+  frp_field: frp
+
+weather:
+  archive_url: https://archive-api.open-meteo.com/v1/archive
+  forecast_url: https://api.open-meteo.com/v1/forecast
+  # Weather is sampled on a regular 0.25-degree grid and assigned to H3 cells
+  # by nearest grid point. This is coarser than the H3 cell and is documented
+  # as a limitation.
+  grid_resolution_deg: 0.25
+  hourly_variables:
+    - temperature_2m
+    - relative_humidity_2m
+    - precipitation
+    - wind_speed_10m
+    - wind_direction_10m
+    - wind_gusts_10m
+  # Reanalysis (ERA5) for training; the inference path can use the forecast API
+  # with the same variables for a target day.
+  training_source: era5_archive_via_open_meteo
+
+static:
+  worldcover_url_root: https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/
+  worldcover_year: 2021
+  dem_product: Copernicus DEM GLO-30
+  dem_url_root: https://copernicus-dem-30m.s3.eu-central-1.amazonaws.com/
+  osm_source: OpenStreetMap via OSMnx/Overpass
+  road_buffer_m: 100
+  target_grid_resolution_m: 100
+
+features:
+  fire_history_windows_days: [7, 30, 365]
+  fire_history_kring: 1
+  fire_history_frp: [sum, max]
+  # A new fire episode starts when a cell has fire on day d and no fire in the
+  # previous N days. This is an explicit proxy because true ignition points are
+  # not included in the open active-fire files.
+  fire_episode_gap_days: 3
+  oxygen_proxy: barometric_partial_pressure_from_dem
+  specialists:
+    - weather
+    - wind
+    - fire_history
+    - road
+    - terrain
+    - settlement
+    - fuel
+
+paths:
+  data_dir: data
+  raw_fire: data/raw/fire
+  raw_weather: data/raw/weather
+  raw_static: data/raw/static
+  interim: data/interim
+  processed: data/processed
+  grid: data/grid
+  artifacts: artifacts
+
+split:
+  # Spatial block split by parent H3 cell. This is used for an additional
+  # spatial-generalisation check; final labels are defined by the time splits.
+  spatial_holdout_fraction: 0.2
+  random_seed: 0
