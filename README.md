@@ -15,6 +15,10 @@ tracks:
    Open-Meteo/ERA5 weather, ESA WorldCover, Copernicus DEM, OpenStreetMap and
    seven shallow domain specialists combined by a learned non-negative
    meta-model.
+3. **Phase-2 feasibility demo (new)** — a dynamic **BridgeNet** (context-dependent
+   expert weights + same-level cross-domain interactions), a local H3 res-8
+   **ignition-to-spread** simulation, and an interactive Leaflet panel at
+   **http://127.0.0.1:8765/** when the demo server is running.
 
 The detector and the H3 risk model are **not merged** without a real
 georeferencing step. D-Fire images have no per-image coordinates/time; the H3
@@ -33,6 +37,10 @@ labels come from satellite fire detections.
 - [Map and time-slider notes](h3_wildfire/docs/map_notes.md)
 - [H3 results tables](h3_wildfire/artifacts/results_tables.md)
 - [Spatial block holdout metrics](h3_wildfire/artifacts/spatial_validation.json)
+- [Phase-2 BridgeNet notes](h3_wildfire/docs/bridge_notes.md)
+- [Phase-2 spread-engine notes](h3_wildfire/docs/spread_notes.md)
+- [Phase-2 interactive demo notes](h3_wildfire/docs/demo_notes.md)
+- [Phase-2 architecture and workflow](h3_wildfire/docs/phase2_bridge_spread_demo.md)
 
 ## Repository layout
 
@@ -76,6 +84,18 @@ deliverables above are the integrated notebook and `h3_wildfire/`.
 - **Validation:** PR-AUC, ROC-AUC, Brier, log loss, top-10% lift, fire-season
   breakdown, new/unburned vs continuation subsets, per-day precision@K, and a
   contiguous eastern-strip spatial block holdout (207 cells, 7,754 km²).
+- **Phase-2 BridgeNet (new):** a context-dependent softmax gate over the seven
+  frozen expert logits (city/built-up proximity, 30-day rain, road density, wind,
+  recently burned) plus a pooled cross-domain interaction bridge (road×wind,
+  built-up×rain, slope×wind, burned×neighbour fire); fitted on 2023, evaluated on
+  2024. It is a feasibility/interpretability layer, not an accuracy win.
+- **Phase-2 ignition spread (new):** click any lat/lon and simulate 1/3/6/12/24 h
+  spread on a local H3 res-8 mesh using hourly archived weather, parent-res-6
+  fuel/terrain/road priors and a 30-day burn mask. Uncalibrated kinematic
+  heuristic, not a forecast.
+- **Phase-2 interactive demo (new):** Leaflet panel with risk views (BridgeNet /
+  fixed meta / new-ignition heuristic), dynamic expert weights, curated what-if
+  presets, click-to-ignite spread animation/time slider and honest HUD numbers.
 
 ### Results
 
@@ -96,6 +116,82 @@ block results and SHAP diagnostics are in
 [`h3_wildfire/artifacts/results_tables.md`](h3_wildfire/artifacts/results_tables.md)
 and [`h3_wildfire/README.md`](h3_wildfire/README.md).
 
+## Phase 2 — dynamic BridgeNet, ignition spread and interactive demo
+
+The phase-2 feasibility work is documented in
+[`h3_wildfire/docs/phase2_bridge_spread_demo.md`](h3_wildfire/docs/phase2_bridge_spread_demo.md),
+with full method/results in
+[`bridge_notes.md`](h3_wildfire/docs/bridge_notes.md),
+[`spread_notes.md`](h3_wildfire/docs/spread_notes.md) and
+[`demo_notes.md`](h3_wildfire/docs/demo_notes.md).
+
+### Dynamic bridge (BridgeNet)
+
+Instead of one fixed set of expert weights, the bridge computes per-row softmax
+weights `g_k` from five pre-specified context drivers — city/built-up proximity,
+30-day rain, road density, wind and recent burn — and adds a strongly regularized
+pooled cross-domain residual with four interactions (road×wind, built-up×rain,
+slope×wind, burned×neighbour fire). It is fitted on 2023 only; 2024 is untouched.
+The frozen expert logits are never refitted.
+
+| 2024 test variant | PR-AUC | Log loss |
+|---|---:|---:|
+| Fixed meta (phase 1) | 0.2218 | 0.009083 |
+| Fixed + pooled interactions | 0.2217 | 0.009057 |
+| **Pooled logistic (7 logits + 4 interactions)** | **0.2328** | **0.008335** |
+| Dynamic gate only | 0.2200 | 0.009298 |
+| Dynamic gate + pooled interactions (`p_bridge_full`) | 0.2231 | 0.009274 |
+
+Honest reading:
+
+- The dynamic gate visibly re-weights experts (max weight std 0.0234; near-city
+  shifts weather +0.029 / fire_history −0.035; burned shifts terrain +0.066 /
+  weather −0.047). But `fire_history` remains the argmax expert in ~99.9% of
+  rows, and dynamic gating is essentially flat vs fixed meta (+0.0014 PR-AUC,
+  worse log loss). It is a feasibility/interpretability layer, not an accuracy
+  win. The pooled cross-domain bridge is the strongest 2024 ranker.
+- BridgeNet spatial holdout is **not evaluated** under a true unseen-block
+  protocol because the frozen base experts saw the phase-1 eastern block. The
+  valid phase-1 block reference remains fixed meta 0.108 / single all-feature
+  0.156.
+- **Burn semantics:** the label is AQUA_M-T active-fire **detection**. In 2024,
+  601/903 positives (66.6%) are on cells with prior-30-day fire; high scores on
+  burned cells reflect persistence, not reburn. `p_bridge_full` keeps active-fire
+  risk; a clearly labelled heuristic `p_new_ignition_heur = p_bridge_full ×
+  (1 − 0.9·burn_scar_30d)` provides a separate new-ignition view (not a validated
+  new-fire model).
+
+### Ignition-to-spread simulation
+
+`simulate_spread(lat, lon, local_date, start_hour, horizon_hours=24)` builds a
+local H3 res-8 mesh (25 km, AOI parents), uses archived hourly 2024 weather and
+parent-res-6 fuel/terrain/road priors, and runs time-dependent earliest-arrival
+spread with wind/upslope direction, moisture/fuel/road factors and a 30-day burn
+mask. Burned parents are low residual fuel (ROS ×0.12); water/built-up/low-fuel
+hard masks are impassable. At 2024-09-12 12:00, clean unburned cell
+`86a8594f7ffffff` gives head S 175° (wind from N), 9.21 km, 151 cells, 115.1 km²
+over 24 h; the 2024-09-13 peak day has top-10 mean 0.902 with 0 observed
+positives. This is an **uncalibrated kinematic/macro-roughness heuristic**, not
+a forecast or a calibrated fire-behaviour model; 1–6 h are the most defensible
+horizons, 24 h is speculative.
+
+### Interactive panel
+
+```bash
+cd h3_wildfire
+python demo/server.py --port 8765 --strict
+# open http://127.0.0.1:8765/
+```
+
+The panel supports all 366 test dates, click/enter-coordinate ignition, res-8
+spread playback/time slider, BridgeNet/fixed/new-ignition risk views, dynamic
+weight bars, context cards, curated what-if presets, burn warnings and a visible
+Evidence/failure card (peak false alarm, persistence confound, holdout gap).
+Playwright verification: **62/62 checks, 0 console/page errors**; screenshots in
+[`h3_wildfire/demo/screenshots/`](h3_wildfire/demo/screenshots/). The server
+requires the locally built data/artifacts (not a standalone clone-and-run);
+restart it after artifact changes and keep exactly one listener on 8765.
+
 ### Visual outputs
 
 - Static H3 risk maps for `2024-09-12` (28 observed positives; high-risk date)
@@ -105,6 +201,9 @@ and [`h3_wildfire/README.md`](h3_wildfire/README.md).
 - The maps are **retrospective detection-risk proxies**, not ignition or
   operational alert maps. The time slider is a 2-D MVP; the Kimi 3-D scene and
   optional DS-assistant UI are the next phase.
+- Phase-2 interactive panel screenshots (risk overview, persistence warning,
+  what-if, new-ignition, spread playback, burned/water cases, evidence card,
+  mobile) are in [`h3_wildfire/demo/screenshots/`](h3_wildfire/demo/screenshots/).
 
 ## Quick start (H3 MVP)
 
@@ -129,6 +228,11 @@ python h3_wildfire/scripts/05_train_specialists.py
 python h3_wildfire/scripts/07_make_report.py
 python h3_wildfire/scripts/06_predict_and_map.py
 python h3_wildfire/scripts/08_spatial_check.py   # optional contiguous block holdout
+
+# Phase 2: dynamic bridge, spread examples, demo panel
+python h3_wildfire/scripts/09_train_bridge.py
+python h3_wildfire/scripts/10_spread_demo.py
+python h3_wildfire/demo/server.py --port 8765 --strict   # then open http://127.0.0.1:8765/
 ```
 
 Open-Meteo's free API has weighted hourly limits; the weather script caches each
@@ -176,9 +280,18 @@ Temporal metrics are optimistic: a single coarse spatial holdout shows a clear
 generalisation gap (meta PR-AUC 0.108 on unseen cells vs 0.228 on seen cells),
 and full blocked spatial CV is future work. The Pantanal is mostly flat, the
 reference-sensor footprint is comparable to an H3 res-6 cell, and WorldCover
-2021 / OSM 2026 are fixed context for 2020–2024. These and other
-guardrails are listed in `h3_wildfire/docs/architecture.md` (section 9) and the
-review notes. Results are research/classroom risk scores, not emergency alerts.
+2021 / OSM 2026 are fixed context for 2020–2024.
+
+For phase 2: the dynamic gate re-weights modestly and does **not** beat the fixed
+meta on temporal PR-AUC; `fire_history` remains argmax ~99.9% of rows; pooled
+logistic (0.2328) is the strongest ranker but is not mapped. BridgeNet spatial
+holdout is not evaluated under a true unseen-block protocol. The spread engine is
+an uncalibrated kinematic macro-roughness heuristic with archived hindsight
+weather and parent-res-6 priors broadcast to res 8; 1–6 h are the most defensible
+horizons and 24 h is speculative. Burned cells stay high in **active-fire
+detection** risk via persistence; the `p_new_ignition_heur` toggle is a heuristic,
+not a validated new-fire model. Results are research/classroom risk scores and a
+feasibility demo, not emergency alerts.
 
 ## Security note
 

@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pantanal FireBridge - detection likelihood &amp; local spread (feasibility demo)</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2310231d'/%3E%3Cpath d='M16 5c2 5-2 6-2 10 0 2 1.4 3 2.6 3 2 0 3.4-2 2.8-5 3 2.2 5 5.4 5 8.6C24.4 26 20.7 29 16 29S7.6 26 7.6 21.6C7.6 15 13 12 16 5z' fill='%23f59e0b'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <header id="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 32 32" width="30" height="30"><rect width="32" height="32" rx="7" fill="#10231d"/><path d="M16 5c2 5-2 6-2 10 0 2 1.4 3 2.6 3 2 0 3.4-2 2.8-5 3 2.2 5 5.4 5 8.6C24.4 26 20.7 29 16 29S7.6 26 7.6 21.6C7.6 15 13 12 16 5z" fill="#f59e0b"/></svg>
+      </div>
+      <div class="brand-text">
+        <h1>Pantanal FireBridge</h1>
+        <p>BridgeNet detection likelihood <span class="dot-sep">&times;</span> res-8 local spread <span class="dot-sep">&middot;</span> feasibility prototype</p>
+      </div>
+    </div>
+    <div class="top-controls">
+      <span id="modePill" class="pill" title="Backend mode">loading</span>
+      <div class="date-group" role="group" aria-label="Prediction date">
+        <button id="datePrev" class="btn icon" type="button" aria-label="Previous day">&#8249;</button>
+        <input id="dateInput" type="date" aria-label="Prediction date">
+        <button id="dateNext" class="btn icon" type="button" aria-label="Next day">&#8250;</button>
+      </div>
+      <label class="hour-box" for="hourSelect">Ignition hour
+        <select id="hourSelect" aria-label="Ignition hour"></select>
+      </label>
+    </div>
+  </header>
+
+  <div id="hud" role="note" aria-label="Model disclosure and caveats">Loading model disclosure&hellip;</div>
+
+  <main id="main">
+    <section id="mapWrap" aria-label="Map">
+      <div id="map" role="application" aria-label="H3 detection likelihood and spread simulation map"></div>
+      <div id="riskBanner" class="map-banner" role="status"></div>
+      <div id="mockBanner" class="map-banner warn" hidden></div>
+      <div id="spreadWatermark" class="watermark" hidden>
+        <span class="wm-strong">UNVALIDATED KINEMATIC SPREAD HEURISTIC &mdash; NOT A FORECAST</span>
+        <span class="wm-sub">archived hindsight weather &middot; illustrative fuel / wind / road factors &middot; no suppression or spotting</span>
+      </div>
+      <div id="layerPanel" class="glass-panel layer-panel">
+        <div class="panel-title">Map layers</div>
+        <label class="check"><input type="checkbox" id="layerRisk" checked> Detection likelihood</label>
+        <label class="check"><input type="checkbox" id="layerObserved" checked> Observed AQUA_M-T</label>
+        <label class="check"><input type="checkbox" id="layerBurn" checked> Recent burn (30 d)</label>
+        <label class="check"><input type="checkbox" id="layerHoldout"> Spatial holdout</label>
+        <label class="check"><input type="checkbox" id="layerBasemap" checked> OSM basemap</label>
+      </div>
+      <div id="mapHint" class="map-hint">Click the map to place an ignition point &middot; or pick a demo cell in the sidebar</div>
+      <div id="basemapNote" class="map-note" hidden>OSM basemap tiles unavailable &mdash; overlays still work</div>
+      <div id="spreadBar" class="spread-bar glass-panel" hidden>
+        <div class="bar-main">
+          <button id="playBtn" class="btn icon play" type="button" aria-label="Play spread animation">&#9654;</button>
+          <div class="time-wrap">
+            <input id="timeSlider" type="range" min="0" max="24" step="0.5" value="0" aria-label="Spread time in hours">
+            <div class="time-labels"><span>0 h</span><span id="timeNow">0.0 h</span><span id="timeMax">24 h</span></div>
+          </div>
+          <div class="horizon-inline" id="barHorizon"></div>
+          <button id="barClear" class="btn small" type="button">Clear</button>
+        </div>
+        <div class="bar-sub" id="barSub"></div>
+      </div>
+    </section>
+
+    <aside id="sidebar">
+      <section class="card" id="selectedCard">
+        <div class="card-head">
+          <span class="kicker">Selected cell</span>
+          <span id="cellBadges" class="badges"></span>
+        </div>
+        <div class="cell-id"><span id="cellH3" class="mono">-</span><span id="cellCoords" class="muted mono"></span></div>
+        <div id="exampleChips" class="example-row" role="group" aria-label="Demo cells"></div>
+        <div id="riskModeButtons" class="segmented" role="group" aria-label="Score view"></div>
+        <div class="score-row">
+          <div class="score-main">
+            <div class="score-label" id="scoreLabel">AQUA_M-T detection likelihood</div>
+            <div class="score-value" id="scoreValue">-</div>
+            <div class="score-sub" id="scoreSub"></div>
+          </div>
+          <div class="score-side" id="scoreCompare"></div>
+        </div>
+        <div id="burnNotice" class="notice" hidden></div>
+        <div id="newIgnNotice" class="notice info" hidden></div>
+        <div class="legend-inline" id="riskLegend"></div>
+        <div class="row-between top-head">
+          <span class="section-label">Top cells &middot; <span id="topModeLabel">BridgeNet detection</span></span>
+          <button id="topRiskBtn" class="btn tiny" type="button">Select top cell</button>
+        </div>
+        <ol id="topList" class="top-list"></ol>
+      </section>
+
+      <section class="card" id="weightsCard">
+        <div class="card-head">
+          <span class="kicker">Expert gate weights</span>
+          <span id="weightsMode" class="tag"></span>
+        </div>
+        <div id="weightBars" class="weights"></div>
+        <p id="weightNote" class="fine"></p>
+      </section>
+
+      <section class="card" id="contextCard">
+        <div class="card-head">
+          <span class="kicker">Context &middot; cell-day</span>
+          <span id="contextDate" class="tag muted"></span>
+        </div>
+        <div id="contextGrid" class="context-grid"></div>
+      </section>
+
+      <section class="card" id="whatifCard">
+        <div class="card-head">
+          <span class="kicker">What-if scenario <span class="mini">bridge-only</span></span>
+          <button id="whatifReset" class="btn tiny" type="button" hidden>Baseline</button>
+        </div>
+        <div id="whatifPresets" class="preset-grid" role="group" aria-label="What-if presets"></div>
+        <div id="whatifBody" class="whatif-body"></div>
+      </section>
+
+      <section class="card" id="spreadCard">
+        <div class="card-head">
+          <span class="kicker">Local spread &middot; res 8 <span class="mini warn">illustrative</span></span>
+          <span id="spreadStatus" class="tag"></span>
+        </div>
+        <p class="fine strong-warn">Unvalidated kinematic spread heuristic &mdash; not a forecast. Weather is archived hindsight; fuel / wind / road / burn factors are illustrative.</p>
+        <div class="ignition-row">
+          <label>Lat <input id="latInput" type="number" step="0.0001" inputmode="decimal" aria-label="Ignition latitude"></label>
+          <label>Lon <input id="lonInput" type="number" step="0.0001" inputmode="decimal" aria-label="Ignition longitude"></label>
+          <button id="setPointBtn" class="btn small" type="button">Set point</button>
+        </div>
+        <div class="ignition-meta" id="ignitionMeta"></div>
+        <div class="horizon-row"><span class="section-label">Horizon</span><div id="horizonChips" class="chips" role="group" aria-label="Spread horizon"></div></div>
+        <div class="ignite-row">
+          <button id="igniteBtn" class="btn primary" type="button">Ignite &amp; simulate</button>
+          <button id="clearSpreadBtn" class="btn" type="button" hidden>Clear spread</button>
+        </div>
+        <div id="spreadError" class="notice error" hidden></div>
+        <div id="spreadSummary" class="spread-summary" hidden></div>
+        <div id="spreadLegend" class="spread-legend" hidden></div>
+      </section>
+
+      <section class="card" id="evidenceCard">
+        <div class="card-head">
+          <span class="kicker">Evidence &amp; failure modes</span>
+          <span class="tag muted">disclosure</span>
+        </div>
+        <div id="metricTable"></div>
+        <div id="failureCase" class="failure-case"></div>
+      </section>
+
+      <section class="card" id="methodCard">
+        <details id="methodDetails">
+          <summary><span class="kicker">BridgeNet method, data &amp; limitations</span></summary>
+          <div id="methodBody" class="method-body"></div>
+        </details>
+      </section>
+
+      <footer id="sideFooter" class="side-footer"></footer>
+    </aside>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <div id="loading" class="overlay"><div class="loader-card"><div class="spinner"></div><div id="loadingText">Loading demo data&hellip;</div></div></div>
+  <div id="fatal" class="overlay" hidden>
+    <div class="loader-card fatal-card">
+      <h2>Demo data could not be loaded</h2>
+      <p id="fatalText"></p>
+      <button id="retryBtn" class="btn primary" type="button">Retry</button>
+    </div>
+  </div>
+</div>
+<noscript>This demo needs JavaScript. The static PNG maps in the project artifacts remain available without JavaScript.</noscript>
+<script src="vendor/leaflet/leaflet.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -429,3 +429,103 @@ Review-driven changes:
   (ERA5-Land 0.1°), and H3 resolution sensitivity (res 5 vs 6).
 - Add 1 h / 3 h / 6 h forecast bins and a time-slider H3 heatmap; then the Kimi
   3D scene and optional DS API assistant.
+
+## 11. Phase 2 — dynamic BridgeNet, local spread and interactive demo
+
+Phase 2 keeps the Phase-1 specialists and meta layer frozen and adds a bridge
+layer, a local spread engine and a runnable dashboard. Full method/results are
+in `docs/bridge_notes.md`, `docs/spread_notes.md` and `docs/demo_notes.md`; the
+end-to-end workflow, equations and data flow are in
+[`phase2_bridge_spread_demo.md`](phase2_bridge_spread_demo.md).
+
+### 11.1 BridgeNet (dynamic gate + cross-domain bridge)
+
+- Seven frozen specialist probabilities → logits `L_k`.
+- Per-cell-day softmax gate `g = softmax(a + Z B^T)` over the seven experts,
+  using five context drivers: city proximity, 30-day rain, road density, wind,
+  recent burn (`fh_days_since_fire <= 30`).
+- Gate-only `p_gate = sigmoid(b_g + s_g * sum_k g_k L_k)` and full
+  `p_full = sigmoid(b + s * sum_k g_k L_k + sum_j v_j I_j)` with four pooled
+  cross-domain terms: road×wind, built-up×rain, slope×wind, burned×neighbour
+  fire. No per-expert interaction matrix (only 730 calibration positives).
+- Fitted on 2023 only; 2024 untouched. 3-fold day-blocked CV on 2023 selected
+  the cross/pooled hyperparameters; the expressive gate preset `lambda=1e-4`
+  was chosen for visible context shifts. Fixed meta and pooled logistic are
+  reported as comparators.
+- Final 2024 temporal PR-AUC: fixed 0.2218, gate-only 0.2200, full 0.2231,
+  pooled logistic 0.2328, single all-feature 0.2265. **BridgeNet spatial holdout
+  is not evaluated** under a true unseen-block protocol (the frozen base
+  specialists saw the phase-1 eastern block); the valid phase-1 block reference
+  is fixed 0.1079 / single 0.1561. The gate is real but modest: fire_history is
+  the argmax in 99.92% of rows; road/settlement weights stay near zero;
+  heavy-rain/near-city/recent-burn slices show small shifts.
+- `p_new_ignition_heur = p_bridge_full * (1 - 0.9 * burn_scar_30d)` is a
+  clearly labelled heuristic, not a trained new-ignition model. The target
+  remains AQUA_M-T active-fire **detection**; 601/903 2024 positives are on
+  recently burned cells (persistence).
+- Artifacts: `src/h3wildfire/bridge.py`, `scripts/09_train_bridge.py`,
+  `artifacts/bridge/*`, `artifacts/bridge_predictions.parquet` (465,918 × 56).
+- What-if presets (`dry_windy`, `post_rain`, `near_city`, `recently_burned`)
+  move coupled gate/cross context with expert logits frozen; `p_fixed` is
+  unchanged. They are sensitivity illustrations, not forecasts/causal claims.
+
+### 11.2 Local spread engine (res 8)
+
+- `src/h3wildfire/hourly_weather.py` builds a compact 2024 hourly weather table
+  (81 grid points × 8,784 hours) from the raw Open-Meteo cache; wind
+  from→toward uses `+180°`.
+- `src/h3wildfire/spread.py` builds a res-8 mesh within 25 km of an ignition
+  (AOI res-6 parents only), assigns parent-res-6 fuel/terrain/road/built-up
+  priors, applies a 30-day parent burn mask (burned = low residual fuel,
+  ROS ×0.12; water/built-up/low-fuel = hard masks), and runs time-dependent
+  earliest-arrival (Dijkstra-style) spread with hourly wind/RH/rain.
+- Outputs: cells with arrival/burn flags, 1/3/6/12/24 h isochrones, leading-
+  edge head-fire bearing (circular mean), farthest-cell bearing (noisy),
+  wind/weather snapshot, burn mask, and 11 caveats. 24 h example from the clean
+  unburned cell `86a8594f7ffffff`: 151 cells, 115.1 km², 9.21 km, head 175° (S);
+  burned-edge `86a85baf7ffffff`: 10 cells, 7.7 km²; water
+  `86a85bba7ffffff`: ignition blocked.
+- `scripts/10_spread_demo.py` writes examples/PNGs/manifest and runs 19
+  self-tests (all pass); `artifacts/spread/self_test_report.json`.
+- Caveats: uncalibrated kinematic/macro-roughness heuristic, archived
+  hindsight weather, parent-res-6 priors broadcast to res 8, conservative
+  parent burn mask, no spotting/suppression/fuel-moisture dynamics; 1–6 h most
+  defensible, 12 h low confidence, 24 h speculative.
+
+### 11.3 Interactive demo
+
+- `demo/server.py` is stdlib HTTP (no FastAPI); `demo/backends.py` adapts the
+  bridge and spread modules; `demo/static/` is a zero-build Leaflet 1.9.4 UI
+  (vendored). APIs: `/api/health`, `/api/meta`, `/api/dates`, `/api/risk`,
+  `/api/cell`, `/api/spread`, `/api/whatif`.
+- UX: risk map for all 366 dates; BridgeNet/fixed/new-ignition views; top
+  cells; seven weight bars; context cards; curated what-if presets; click/enter
+  any AOI coordinate and ignite with 1/3/6/12/24 h spread animation; isochrones,
+  wind/head arrows, burn/water warnings; evidence/failure-mode card; method
+  card. Persistent HUD disclosures include temporal/spatial PR-AUC, base rate,
+  active-fire-detection semantics and the unvalidated spread warning.
+- Default ignition is the clean unburned `86a8594f7ffffff`; the burned top cell
+  `86a85baf7ffffff` is a separate persistence warning. `--strict` disables mock
+  fallback; otherwise the server labels mocks in `/api/health` and the UI.
+- `demo/verify_demo.py` runs 62 Playwright checks (all pass; 0 console/page
+  errors) and writes `demo/verification_report.json` plus 10 screenshots.
+- Runtime: startup ~4–7 s; `/api/risk` ~0.02 s; `/api/spread` ~0.2 s cold and
+  cached after; `/api/whatif` ~0.07 s. The demo needs the hourly weather table
+  under `data/processed/` (git-ignored; rebuild with script 10 from the raw
+  cache).
+
+### 11.4 Phase-2 guardrails
+
+- The dynamic gate is not a large accuracy win; report the pooled logistic
+  comparator and the single all-feature model alongside it.
+- Never present active-fire detection likelihood as new-ignition probability;
+  the new-ignition view is a heuristic and its PR-AUC against detection labels
+  is not a like-for-like validation.
+- Spread is an unvalidated kinematic heuristic with hindsight weather; it is
+  not a forecast, and 12 h/24 h horizons are speculative.
+- The spatial holdout gap remains (one coarse block, 63 positives, shared
+  weather cells, unmasked history); do not read temporal metrics as new-region
+  performance. **BridgeNet itself has no valid spatial-holdout score**: its
+  frozen base experts saw that block, so only the Phase-1 fixed/single block
+  reference (0.1079 / 0.1561) is reported; a true blocked bridge evaluation is
+  future work.

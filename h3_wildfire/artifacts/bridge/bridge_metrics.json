@@ -1,0 +1,4048 @@
+{
+  "generated_utc": "2026-12-17T12:10:19Z",
+  "task": "BridgeNet: dynamic gate + pooled cross-domain residual (task-5)",
+  "data": {
+    "feature_store": "data/processed/feature_store.parquet",
+    "fit_split": "calibration (2023-01-01..2023-12-31)",
+    "fit_rows": 464645,
+    "fit_positives": 730,
+    "test_split": "test (2024-01-01..2024-12-31)",
+    "test_rows": 465918,
+    "test_positives": 903,
+    "test_base_rate": 0.0019381092810322846,
+    "specialist_source": "artifacts/models/*.joblib (frozen; trained on 2020-2022)",
+    "p_fixed_prior": "artifacts/meta.json",
+    "2024_used_for_fitting_or_selection": false,
+    "fit_standardization": "gate drivers and cross components/interactions standardized on 2023 calibration only (fold-train statistics for CV; all-2023 for final)"
+  },
+  "model": {
+    "gate_drivers": [
+      "city_proximity",
+      "heavy_rain",
+      "road_density",
+      "wind",
+      "burned_recent"
+    ],
+    "gate_driver_sources": {
+      "city_proximity": "dist_nearest_builtup_m",
+      "heavy_rain": "wx_rain_30d_sum",
+      "road_density": "road_density_km_per_km2",
+      "wind": "wx_wind_speed_mean",
+      "burned_recent": "fh_days_since_fire"
+    },
+    "gate_parameters": "7 experts x 5 drivers (B) + 7 biases (a) + b + log_s; strong L2 toward fixed meta prior",
+    "cross_terms": [
+      "road_wind",
+      "builtup_rain",
+      "slope_wind",
+      "burned_neighbor"
+    ],
+    "cross_parameterization": "pooled interaction residual: cross = sum_j v_j * I_j (4 shared coefficients; no per-expert interaction matrix)",
+    "equations": {
+      "gate": "g = softmax(a + Z B^T)",
+      "gate_only": "p_bridge_gate = sigmoid(b_g + s_g * sum_k g_gate_k * L_k)",
+      "full": "p_bridge_full = sigmoid(b + s * sum_k g_k * L_k + sum_j v_j I_j)",
+      "fixed": "p_fixed = sigmoid(b_prior + sum_k w_prior_k * L_k)",
+      "init": "a = log(normalized prior weights) (zero experts floored at 1e-6), B = 0, v = 0, b = prior intercept, s = sum(prior weights)"
+    },
+    "frozen_experts": "L_k = logit(clip(p_k, 1e-7, 1-1e-7)); expert probabilities/logits are never refit",
+    "p_new_ignition_heur": "p_new_ignition_heur = p_bridge_full * (1 - 0.9 * burned_recent); p_new_ignition is an alias; p_new_ignition_fixed_heur uses p_fixed"
+  },
+  "ablations_2024_test": {
+    "rows": [
+      {
+        "model": "fixed_meta",
+        "pr_auc": 0.22177,
+        "roc_auc": 0.96492,
+        "brier": 0.002153,
+        "log_loss": 0.009083,
+        "top10_precision": 0.017965,
+        "top10_recall": 0.92691,
+        "top10_lift": 9.269,
+        "delta_pr_auc_vs_fixed": 0.0,
+        "delta_roc_auc_vs_fixed": 0.0,
+        "delta_log_loss_vs_fixed": 0.0
+      },
+      {
+        "model": "fixed_meta_plus_interactions",
+        "pr_auc": 0.22172,
+        "roc_auc": 0.96492,
+        "brier": 0.002143,
+        "log_loss": 0.009057,
+        "top10_precision": 0.017965,
+        "top10_recall": 0.92691,
+        "top10_lift": 9.269,
+        "delta_pr_auc_vs_fixed": -6e-05,
+        "delta_roc_auc_vs_fixed": -0.0,
+        "delta_log_loss_vs_fixed": -2.6e-05
+      },
+      {
+        "model": "pooled_logistic",
+        "pr_auc": 0.23277,
+        "roc_auc": 0.96572,
+        "brier": 0.001924,
+        "log_loss": 0.008335,
+        "top10_precision": 0.018008,
+        "top10_recall": 0.92913,
+        "top10_lift": 9.291,
+        "delta_pr_auc_vs_fixed": 0.011,
+        "delta_roc_auc_vs_fixed": 0.00079,
+        "delta_log_loss_vs_fixed": -0.000748
+      },
+      {
+        "model": "bridge_gate_only",
+        "pr_auc": 0.21995,
+        "roc_auc": 0.96482,
+        "brier": 0.002233,
+        "log_loss": 0.009298,
+        "top10_precision": 0.017943,
+        "top10_recall": 0.9258,
+        "top10_lift": 9.258,
+        "delta_pr_auc_vs_fixed": -0.00182,
+        "delta_roc_auc_vs_fixed": -0.0001,
+        "delta_log_loss_vs_fixed": 0.000215
+      },
+      {
+        "model": "bridge_full",
+        "pr_auc": 0.22313,
+        "roc_auc": 0.96481,
+        "brier": 0.002222,
+        "log_loss": 0.009274,
+        "top10_precision": 0.017986,
+        "top10_recall": 0.92802,
+        "top10_lift": 9.28,
+        "delta_pr_auc_vs_fixed": 0.00136,
+        "delta_roc_auc_vs_fixed": -0.00011,
+        "delta_log_loss_vs_fixed": 0.000191
+      }
+    ],
+    "notes": [
+      "Primary comparisons are on the untouched 2024 test year (465,918 rows, 903 positives, base rate 0.194%).",
+      "fixed_meta is the existing artifacts/meta.json fit on 2023; its 2024 metrics are out-of-sample for the meta.",
+      "All other rows are refit on 2023 only and evaluated on 2024; no 2024 data was used for fitting, selection or early stopping.",
+      "p_new_ignition_heur is NOT in this table (heuristic demo view; see new_ignition_heuristic_diagnostic)."
+    ]
+  },
+  "test_2024": {
+    "fixed_meta": {
+      "n": 465918,
+      "positives": 903,
+      "base_rate": 0.0019381092810322846,
+      "roc_auc": 0.9649228143237711,
+      "pr_auc": 0.22177165458763798,
+      "brier": 0.0021533829459978128,
+      "log_loss": 0.009082971540712774,
+      "top10_precision": 0.0179648429954283,
+      "top10_recall": 0.9269102990033222,
+      "top10_lift": 9.269262147003282
+    },
+    "fixed_meta_plus_interactions": {
+      "n": 465918,
+      "positives": 903,
+      "base_rate": 0.0019381092810322846,
+      "roc_auc": 0.9649204590490056,
+      "pr_auc": 0.221715166171148,
+      "brier": 0.0021434542883346157,
+      "log_loss": 0.009057023573356526,
+      "top10_precision": 0.0179648429954283,
+      "top10_recall": 0.9269102990033222,
+      "top10_lift": 9.269262147003282
+    },
+    "pooled_logistic": {
+      "n": 465918,
+      "positives": 903,
+      "base_rate": 0.0019381092810322846,
+      "roc_auc": 0.9657157750862155,
+      "pr_auc": 0.23276795564920472,
+      "brier": 0.0019235280895797719,
+      "log_loss": 0.00833500528153616,
+      "top10_precision": 0.01800776974093709,
+      "top10_recall": 0.929125138427464,
+      "top10_lift": 9.291410921548092
+    },
+    "bridge_gate_only": {
+      "n": 465918,
+      "positives": 903,
+      "base_rate": 0.0019381092810322846,
+      "roc_auc": 0.964819379896163,
+      "pr_auc": 0.21995239904447852,
+      "brier": 0.002232518188630123,
+      "log_loss": 0.009297826993032195,
+      "top10_precision": 0.017943379622673908,
+      "top10_recall": 0.9258028792912514,
+      "top10_lift": 9.258187759730877
+    },
+    "bridge_full": {
+      "n": 465918,
+      "positives": 903,
+      "base_rate": 0.0019381092810322846,
+      "roc_auc": 0.9648122450092078,
+      "pr_auc": 0.22313150833147719,
+      "brier": 0.0022224194768709626,
+      "log_loss": 0.009273956336347235,
+      "top10_precision": 0.017986306368182697,
+      "top10_recall": 0.9280177187153932,
+      "top10_lift": 9.280336534275687
+    }
+  },
+  "calibration_2023_in_sample": {
+    "fixed_meta": {
+      "n": 464645,
+      "positives": 730,
+      "base_rate": 0.0015710919088766694,
+      "roc_auc": 0.9577746631963018,
+      "pr_auc": 0.1899518613532535,
+      "brier": 0.0013862473214819482,
+      "log_loss": 0.0067877321456628155,
+      "top10_precision": 0.013989325068870524,
+      "top10_recall": 0.8904109589041096,
+      "top10_lift": 8.904205406336088
+    },
+    "fixed_meta_plus_interactions": {
+      "n": 464645,
+      "positives": 730,
+      "base_rate": 0.0015710919088766694,
+      "roc_auc": 0.9577983744365073,
+      "pr_auc": 0.19045362691226017,
+      "brier": 0.0013856641575038394,
+      "log_loss": 0.006786337206829515,
+      "top10_precision": 0.013989325068870524,
+      "top10_recall": 0.8904109589041096,
+      "top10_lift": 8.904205406336088
+    },
+    "pooled_logistic": {
+      "n": 464645,
+      "positives": 730,
+      "base_rate": 0.0015710919088766694,
+      "roc_auc": 0.9583198622681085,
+      "pr_auc": 0.18886204417353597,
+      "brier": 0.0013862798522550387,
+      "log_loss": 0.006777142799038422,
+      "top10_precision": 0.01403236914600551,
+      "top10_recall": 0.8931506849315068,
+      "top10_lift": 8.931602961432507
+    },
+    "bridge_gate_only": {
+      "n": 464645,
+      "positives": 730,
+      "base_rate": 0.0015710919088766694,
+      "roc_auc": 0.9583649549641461,
+      "pr_auc": 0.19116749499439425,
+      "brier": 0.0013848190100787267,
+      "log_loss": 0.006772585748354224,
+      "top10_precision": 0.014053891184573003,
+      "top10_recall": 0.8945205479452055,
+      "top10_lift": 8.945301738980715
+    },
+    "bridge_full": {
+      "n": 464645,
+      "positives": 730,
+      "base_rate": 0.0015710919088766694,
+      "roc_auc": 0.9584630893797119,
+      "pr_auc": 0.19408357998748021,
+      "brier": 0.0013815491175413644,
+      "log_loss": 0.006762503978825661,
+      "top10_precision": 0.014075413223140496,
+      "top10_recall": 0.8958904109589041,
+      "top10_lift": 8.959000516528924
+    }
+  },
+  "cv_2023_day_blocked_oof": {
+    "fixed_meta": {
+      "n": 464645,
+      "positives": 730,
+      "base_rate": 0.0015710919088766694,
+      "roc_auc": 0.9488965813440966,
+      "pr_auc": 0.1563019652362274,
+      "brier": 0.0014193213111533497,
+      "log_loss": 0.007258790537537604,
+      "top10_precision": 0.013386707988980716,
+      "top10_recall": 0.852054794520548,
+      "top10_lift": 8.520639634986225
+    }
+  },
+  "selection": {
+    "cv_used": true,
+    "cv": {
+      "scheme": "3-fold day-blocked CV on 2023, contiguous 14-day blocks shuffled by block (seed 0)",
+      "block_days": 14,
+      "folds": 3,
+      "seed": 0,
+      "criterion": "OOF log loss (primary); OOF PR-AUC reported",
+      "lambda_grid": [
+        0.0001,
+        0.001,
+        0.01
+      ],
+      "pooled_c_grid": [
+        0.05,
+        0.1,
+        0.5
+      ]
+    },
+    "2024_used_for_fitting_or_selection": false,
+    "selected": {
+      "lambda_gate_only": 0.0001,
+      "lambda_full": 0.0001,
+      "lambda_cross_only": 0.01,
+      "pooled_C": 0.5,
+      "by": "gate_only/full: expressive-gate preset lambda=1e-4 (2023 fold evidence; full OOF grid reported); fixed_meta_plus_interactions and pooled_logistic: minimum OOF log loss on 2023 day-blocked CV",
+      "rule": "No 2024 tuning. 1e-2 -> near-prior/collapsed; 1e-3 -> moderate variation; 1e-4 -> clearly visible heavy-rain/city/burned weight shifts (chosen preset for the feasibility demo) at a larger OOF/PR-AUC cost. Fixed/prior gate and pooled logistic remain risk-quality comparators."
+    },
+    "oof_metrics": {
+      "fixed_meta": {
+        "n": 464645,
+        "positives": 730,
+        "base_rate": 0.0015710919088766694,
+        "roc_auc": 0.9488965813440966,
+        "pr_auc": 0.1563019652362274,
+        "brier": 0.0014193213111533497,
+        "log_loss": 0.007258790537537604,
+        "top10_precision": 0.013386707988980716,
+        "top10_recall": 0.852054794520548,
+        "top10_lift": 8.520639634986225
+      },
+      "bridge_gate_only": {
+        "n": 464645,
+        "positives": 730,
+        "base_rate": 0.0015710919088766694,
+        "roc_auc": 0.9492423992999427,
+        "pr_auc": 0.14228361805863285,
+        "brier": 0.0014414202941004065,
+        "log_loss": 0.00736189549813349,
+        "top10_precision": 0.013365185950413224,
+        "top10_recall": 0.8506849315068493,
+        "top10_lift": 8.506940857438016
+      },
+      "bridge_full": {
+        "n": 464645,
+        "positives": 730,
+        "base_rate": 0.0015710919088766694,
+        "roc_auc": 0.9484546989078508,
+        "pr_auc": 0.13843885713825346,
+        "brier": 0.0014463948665117332,
+        "log_loss": 0.00740655631113353,
+        "top10_precision": 0.013322141873278237,
+        "top10_recall": 0.8479452054794521,
+        "top10_lift": 8.479543302341597
+      },
+      "fixed_meta_plus_interactions": {
+        "n": 464645,
+        "positives": 730,
+        "base_rate": 0.0015710919088766694,
+        "roc_auc": 0.9488577427460362,
+        "pr_auc": 0.154696689355342,
+        "brier": 0.0014207390463801706,
+        "log_loss": 0.007267194103677849,
+        "top10_precision": 0.013386707988980716,
+        "top10_recall": 0.852054794520548,
+        "top10_lift": 8.520639634986225
+      },
+      "pooled_logistic": {
+        "n": 464645,
+        "positives": 730,
+        "base_rate": 0.0015710919088766694,
+        "roc_auc": 0.9492266075549091,
+        "pr_auc": 0.15396770965351356,
+        "brier": 0.0014235141358225722,
+        "log_loss": 0.007237268706634072,
+        "top10_precision": 0.01334366391184573,
+        "top10_recall": 0.8493150684931506,
+        "top10_lift": 8.493242079889805
+      }
+    }
+  },
+  "cv_grid": {
+    "fixed_meta": {
+      "n": 464645,
+      "positives": 730,
+      "base_rate": 0.0015710919088766694,
+      "roc_auc": 0.9488965813440966,
+      "pr_auc": 0.1563019652362274,
+      "brier": 0.0014193213111533497,
+      "log_loss": 0.007258790537537604,
+      "top10_precision": 0.013386707988980716,
+      "top10_recall": 0.852054794520548,
+      "top10_lift": 8.520639634986225
+    },
+    "bridge_gate_only": {
+      "0.0001": {
+        "n": 464645,
+        "positives": 730,
+        "base_rate": 0.0015710919088766694,
+        "roc_auc": 0.9492423992999427,
+        "pr_auc": 0.14228361805863285,
+        "brier": 0.0014414202941004065,
+        "log_loss": 0.00736189549813349,
+        "top10_precision": 0.013365185950413224,
+        "top10_recall": 0.8506849315068493,
+        "top10_lift": 8.506940857438016
+      },
+      "0.001": {
+        "n": 464645,
+        "positives": 730,
+        "base_rate": 0.0015710919088766694,
+        "roc_auc": 0.9487520697506142,
+        "pr_auc": 0.14941182388178806,
+        "brier": 0.0014318518098437342,
+        "log_loss": 0.007320361493800657,
+        "top10_precision": 0.013386707988980716,
+        "top10_recall": 0.852054794520548,
+        "top10_lift": 8.520639634986225
+      },
+      "0.01": {
+        "n": 464645,
+        "positives": 730,
+        "base_rate": 0.0015710919088766694,
+        "roc_auc": 0.948831503881719,
+        "pr_auc": 0.15516945915073427,
+        "brier": 0.001422298667278507,
+        "log_loss": 0.0072733898469518835,
+        "top10_precision": 0.013386707988980716,
+        "top10_recall": 0.852054794520548,
+        "top10_lift": 8.520639634986225
+      }
+    },
+    "bridge_full": {
+      "0.0001": {
+        "n": 464645,
+        "positives": 730,
+        "base_rate": 0.0015710919088766694,
+        "roc_auc": 0.9484546989078508,
+        "pr_auc": 0.13843885713825346,
+        "brier": 0.0014463948665117332,
+        "log_loss": 0.00740655631113353,
+        "top10_precision": 0.013322141873278237,
+        "top10_recall": 0.8479452054794521,
+        "top10_lift": 8.479543302341597
+      },
+      "0.001": {
+        "n": 464645,
+        "positives": 730,
+        "base_rate": 0.0015710919088766694,
+        "roc_auc": 0.9486604906218797,
+        "pr_auc": 0.14654482549761993,
+        "brier": 0.0014338555867871602,
+        "log_loss": 0.0073317272814216305,
+        "top10_precision": 0.013386707988980716,
+        "top10_recall": 0.852054794520548,
+        "top10_lift": 8.520639634986225
+      },
+      "0.01": {
+        "n": 464645,
+        "positives": 730,
+        "base_rate": 0.0015710919088766694,
+        "roc_auc": 0.9488282469081267,
+        "pr_auc": 0.1541902016382273,
+        "brier": 0.0014229589028380487,
+        "log_loss": 0.00727684255552959,
+        "top10_precision": 0.013386707988980716,
+        "top10_recall": 0.852054794520548,
+        "top10_lift": 8.520639634986225
+      }
+    },
+    "fixed_meta_plus_interactions": {
+      "0.0001": {
+        "n": 464645,
+        "positives": 730,
+        "base_rate": 0.0015710919088766694,
+        "roc_auc": 0.948550970086484,
+        "pr_auc": 0.1532064591715386,
+        "brier": 0.00142128026886108,
+        "log_loss": 0.00727757383803949,
+        "top10_precision": 0.01334366391184573,
+        "top10_recall": 0.8493150684931506,
+        "top10_lift": 8.493242079889805
+      },
+      "0.001": {
+        "n": 464645,
+        "positives": 730,
+        "base_rate": 0.0015710919088766694,
+        "roc_auc": 0.9487982579472887,
+        "pr_auc": 0.1536181415231615,
+        "brier": 0.001421584831404646,
+        "log_loss": 0.0072745599112881984,
+        "top10_precision": 0.013365185950413224,
+        "top10_recall": 0.8506849315068493,
+        "top10_lift": 8.506940857438016
+      },
+      "0.01": {
+        "n": 464645,
+        "positives": 730,
+        "base_rate": 0.0015710919088766694,
+        "roc_auc": 0.9488577427460362,
+        "pr_auc": 0.154696689355342,
+        "brier": 0.0014207390463801706,
+        "log_loss": 0.007267194103677849,
+        "top10_precision": 0.013386707988980716,
+        "top10_recall": 0.852054794520548,
+        "top10_lift": 8.520639634986225
+      }
+    },
+    "pooled_logistic": {
+      "0.05": {
+        "n": 464645,
+        "positives": 730,
+        "base_rate": 0.0015710919088766694,
+        "roc_auc": 0.949107575947944,
+        "pr_auc": 0.15416504434085954,
+        "brier": 0.001422872529131617,
+        "log_loss": 0.0072442397027780575,
+        "top10_precision": 0.01334366391184573,
+        "top10_recall": 0.8493150684931506,
+        "top10_lift": 8.493242079889805
+      },
+      "0.1": {
+        "n": 464645,
+        "positives": 730,
+        "base_rate": 0.0015710919088766694,
+        "roc_auc": 0.9491767844221581,
+        "pr_auc": 0.15407017564561695,
+        "brier": 0.0014231741320389379,
+        "log_loss": 0.007240119813311433,
+        "top10_precision": 0.01334366391184573,
+        "top10_recall": 0.8493150684931506,
+        "top10_lift": 8.493242079889805
+      },
+      "0.5": {
+        "n": 464645,
+        "positives": 730,
+        "base_rate": 0.0015710919088766694,
+        "roc_auc": 0.9492266075549091,
+        "pr_auc": 0.15396770965351356,
+        "brier": 0.0014235141358225722,
+        "log_loss": 0.007237268706634072,
+        "top10_precision": 0.01334366391184573,
+        "top10_recall": 0.8493150684931506,
+        "top10_lift": 8.493242079889805
+      }
+    }
+  },
+  "subgroups_2024_test": {
+    "heavy_rain": {
+      "definition": {
+        "feature": "wx_rain_30d_sum",
+        "operator": ">=",
+        "threshold": 170.7,
+        "source": "2023 calibration 75th percentile (gate driver heavy_rain)",
+        "description": "heavy 30-day rain (>= 2023 q75)"
+      },
+      "slice": {
+        "n": 56806,
+        "positives": 6,
+        "base_rate": 0.00010562264549519417,
+        "small_sample_warning": true,
+        "models": {
+          "fixed_meta": {
+            "n": 56806,
+            "positives": 6,
+            "base_rate": 0.00010562264549519417,
+            "roc_auc": 0.8435181924882629,
+            "pr_auc": 0.009606468498006771,
+            "brier": 0.00010554457852251695,
+            "log_loss": 0.0010036525931894282,
+            "top10_precision": 0.00035211267605633805,
+            "top10_recall": 0.3333333333333333,
+            "top10_lift": 3.33368544600939
+          },
+          "fixed_meta_plus_interactions": {
+            "n": 56806,
+            "positives": 6,
+            "base_rate": 0.00010562264549519417,
+            "roc_auc": 0.8437764084507042,
+            "pr_auc": 0.009606486342618226,
+            "brier": 0.00010554413303158826,
+            "log_loss": 0.0010034647772773646,
+            "top10_precision": 0.00035211267605633805,
+            "top10_recall": 0.3333333333333333,
+            "top10_lift": 3.33368544600939
+          },
+          "pooled_logistic": {
+            "n": 56806,
+            "positives": 6,
+            "base_rate": 0.00010562264549519417,
+            "roc_auc": 0.8724501173708921,
+            "pr_auc": 0.01153757731179971,
+            "brier": 0.00010558120453532495,
+            "log_loss": 0.0010002446631999485,
+            "top10_precision": 0.00035211267605633805,
+            "top10_recall": 0.3333333333333333,
+            "top10_lift": 3.33368544600939
+          },
+          "bridge_gate_only": {
+            "n": 56806,
+            "positives": 6,
+            "base_rate": 0.00010562264549519417,
+            "roc_auc": 0.8538204225352113,
+            "pr_auc": 0.010171235351200628,
+            "brier": 0.00010549824555592126,
+            "log_loss": 0.0009967979164043023,
+            "top10_precision": 0.00035211267605633805,
+            "top10_recall": 0.3333333333333333,
+            "top10_lift": 3.33368544600939
+          },
+          "bridge_full": {
+            "n": 56806,
+            "positives": 6,
+            "base_rate": 0.00010562264549519417,
+            "roc_auc": 0.8529606807511738,
+            "pr_auc": 0.0101681815419215,
+            "brier": 0.00010548817091799398,
+            "log_loss": 0.0009952871588238617,
+            "top10_precision": 0.00035211267605633805,
+            "top10_recall": 0.3333333333333333,
+            "top10_lift": 3.33368544600939
+          }
+        }
+      },
+      "complement": {
+        "n": 409112,
+        "positives": 897,
+        "base_rate": 0.002192553628346272,
+        "small_sample_warning": false,
+        "models": {
+          "fixed_meta": {
+            "n": 409112,
+            "positives": 897,
+            "base_rate": 0.002192553628346272,
+            "roc_auc": 0.9642149139090489,
+            "pr_auc": 0.22320151213390405,
+            "brier": 0.0024377293017703193,
+            "log_loss": 0.010204800751620816,
+            "top10_precision": 0.020336828725770577,
+            "top10_recall": 0.927536231884058,
+            "top10_lift": 9.275407662940303
+          },
+          "fixed_meta_plus_interactions": {
+            "n": 409112,
+            "positives": 897,
+            "base_rate": 0.002192553628346272,
+            "roc_auc": 0.9642115001834332,
+            "pr_auc": 0.22314461960984144,
+            "brier": 0.0024264220924619536,
+            "log_loss": 0.010175275936939293,
+            "top10_precision": 0.020336828725770577,
+            "top10_recall": 0.927536231884058,
+            "top10_lift": 9.275407662940303
+          },
+          "pooled_logistic": {
+            "n": 409112,
+            "positives": 897,
+            "base_rate": 0.002192553628346272,
+            "roc_auc": 0.9648880159400776,
+            "pr_auc": 0.23425735426291103,
+            "brier": 0.0021759535641486796,
+            "log_loss": 0.00935345111467038,
+            "top10_precision": 0.020385715333284447,
+            "top10_recall": 0.9297658862876255,
+            "top10_lift": 9.297704315976217
+          },
+          "bridge_gate_only": {
+            "n": 409112,
+            "positives": 897,
+            "base_rate": 0.002192553628346272,
+            "roc_auc": 0.9640197826218727,
+            "pr_auc": 0.22137033305690645,
+            "brier": 0.0025278590607782712,
+            "log_loss": 0.010450441088260213,
+            "top10_precision": 0.020361272029527512,
+            "top10_recall": 0.9286510590858417,
+            "top10_lift": 9.28655598945826
+          },
+          "bridge_full": {
+            "n": 409112,
+            "positives": 897,
+            "base_rate": 0.002192553628346272,
+            "roc_auc": 0.9640324379854754,
+            "pr_auc": 0.22457003210742282,
+            "brier": 0.002516359522056546,
+            "log_loss": 0.010423465715926403,
+            "top10_precision": 0.020361272029527512,
+            "top10_recall": 0.9286510590858417,
+            "top10_lift": 9.28655598945826
+          }
+        }
+      }
+    },
+    "heavy_rain_7d": {
+      "definition": {
+        "feature": "wx_rain_7d_sum",
+        "operator": ">=",
+        "threshold": 30.1,
+        "source": "2023 calibration 75th percentile",
+        "description": "heavy 7-day rain (>= 2023 q75); more positives than the 30-day slice"
+      },
+      "slice": {
+        "n": 124877,
+        "positives": 24,
+        "base_rate": 0.00019218911408826284,
+        "small_sample_warning": true,
+        "models": {
+          "fixed_meta": {
+            "n": 124877,
+            "positives": 24,
+            "base_rate": 0.00019218911408826284,
+            "roc_auc": 0.9036386790866059,
+            "pr_auc": 0.0237810228968493,
+            "brier": 0.0001906997174143699,
+            "log_loss": 0.001466119953010095,
+            "top10_precision": 0.001201249299271242,
+            "top10_recall": 0.625,
+            "top10_lift": 6.250350364378954
+          },
+          "fixed_meta_plus_interactions": {
+            "n": 124877,
+            "positives": 24,
+            "base_rate": 0.00019218911408826284,
+            "roc_auc": 0.9035786084435296,
+            "pr_auc": 0.0236342784585123,
+            "brier": 0.0001906995253927146,
+            "log_loss": 0.001466597329728324,
+            "top10_precision": 0.001201249299271242,
+            "top10_recall": 0.625,
+            "top10_lift": 6.250350364378954
+          },
+          "pooled_logistic": {
+            "n": 124877,
+            "positives": 24,
+            "base_rate": 0.00019218911408826284,
+            "roc_auc": 0.9046114897786464,
+            "pr_auc": 0.01995635487390588,
+            "brier": 0.0001909549483229996,
+            "log_loss": 0.0014787306643876074,
+            "top10_precision": 0.001281332585889325,
+            "top10_recall": 0.6666666666666666,
+            "top10_lift": 6.667040388670885
+          },
+          "bridge_gate_only": {
+            "n": 124877,
+            "positives": 24,
+            "base_rate": 0.00019218911408826284,
+            "roc_auc": 0.9054728360552009,
+            "pr_auc": 0.022470928426319793,
+            "brier": 0.00019077320130824455,
+            "log_loss": 0.001465330098449695,
+            "top10_precision": 0.001201249299271242,
+            "top10_recall": 0.625,
+            "top10_lift": 6.250350364378954
+          },
+          "bridge_full": {
+            "n": 124877,
+            "positives": 24,
+            "base_rate": 0.00019218911408826284,
+            "roc_auc": 0.903339660774404,
+            "pr_auc": 0.023006138007692578,
+            "brier": 0.00019075524320523378,
+            "log_loss": 0.0014672209930935204,
+            "top10_precision": 0.0011211660126531594,
+            "top10_recall": 0.5833333333333334,
+            "top10_lift": 5.833660340087024
+          }
+        }
+      },
+      "complement": {
+        "n": 341041,
+        "positives": 879,
+        "base_rate": 0.0025774027169753783,
+        "small_sample_warning": false,
+        "models": {
+          "fixed_meta": {
+            "n": 341041,
+            "positives": 879,
+            "base_rate": 0.0025774027169753783,
+            "roc_auc": 0.9630139922824298,
+            "pr_auc": 0.22706654491423953,
+            "brier": 0.002872047251860787,
+            "log_loss": 0.011871989798686295,
+            "top10_precision": 0.023897490030494958,
+            "top10_recall": 0.9271899886234357,
+            "top10_lift": 9.271927073367499
+          },
+          "fixed_meta_plus_interactions": {
+            "n": 341041,
+            "positives": 879,
+            "base_rate": 0.0025774027169753783,
+            "roc_auc": 0.9630167514576254,
+            "pr_auc": 0.22701198137332446,
+            "brier": 0.002858483145662314,
+            "log_loss": 0.011836365816739459,
+            "top10_precision": 0.023897490030494958,
+            "top10_recall": 0.9271899886234357,
+            "top10_lift": 9.271927073367499
+          },
+          "pooled_logistic": {
+            "n": 341041,
+            "positives": 879,
+            "base_rate": 0.0025774027169753783,
+            "roc_auc": 0.9639483292705899,
+            "pr_auc": 0.23829275369703948,
+            "brier": 0.0025579343227327416,
+            "log_loss": 0.010845527492547915,
+            "top10_precision": 0.023926812104152005,
+            "top10_recall": 0.9283276450511946,
+            "top10_lift": 9.283303671003532
+          },
+          "bridge_gate_only": {
+            "n": 341041,
+            "positives": 879,
+            "base_rate": 0.0025774027169753783,
+            "roc_auc": 0.962850950111778,
+            "pr_auc": 0.2252188500971272,
+            "brier": 0.002980132078988744,
+            "log_loss": 0.012165806839164418,
+            "top10_precision": 0.023809523809523808,
+            "top10_recall": 0.9237770193401593,
+            "top10_lift": 9.237797280459397
+          },
+          "bridge_full": {
+            "n": 341041,
+            "positives": 879,
+            "base_rate": 0.0025774027169753783,
+            "roc_auc": 0.9629561700036935,
+            "pr_auc": 0.22848866332554968,
+            "brier": 0.002966342156277472,
+            "log_loss": 0.01213250322501896,
+            "top10_precision": 0.023926812104152005,
+            "top10_recall": 0.9283276450511946,
+            "top10_lift": 9.283303671003532
+          }
+        }
+      }
+    },
+    "near_city": {
+      "definition": {
+        "feature": "dist_nearest_builtup_m",
+        "operator": "<=",
+        "threshold": 2705.61,
+        "source": "2023 calibration 25th percentile",
+        "description": "near built-up/city (nearest built-up cell <= 2023 q25)"
+      },
+      "slice": {
+        "n": 116388,
+        "positives": 195,
+        "base_rate": 0.0016754304567481184,
+        "small_sample_warning": false,
+        "models": {
+          "fixed_meta": {
+            "n": 116388,
+            "positives": 195,
+            "base_rate": 0.0016754304567481184,
+            "roc_auc": 0.958842041545819,
+            "pr_auc": 0.2558493251464439,
+            "brier": 0.0019558020038682473,
+            "log_loss": 0.008655739232418014,
+            "top10_precision": 0.015122873345935728,
+            "top10_recall": 0.9025641025641026,
+            "top10_lift": 9.026261451214193
+          },
+          "fixed_meta_plus_interactions": {
+            "n": 116388,
+            "positives": 195,
+            "base_rate": 0.0016754304567481184,
+            "roc_auc": 0.9588389962147418,
+            "pr_auc": 0.2561335261785206,
+            "brier": 0.0019483858731463688,
+            "log_loss": 0.008636810670444984,
+            "top10_precision": 0.015122873345935728,
+            "top10_recall": 0.9025641025641026,
+            "top10_lift": 9.026261451214193
+          },
+          "pooled_logistic": {
+            "n": 116388,
+            "positives": 195,
+            "base_rate": 0.0016754304567481184,
+            "roc_auc": 0.9611184044583647,
+            "pr_auc": 0.2779133351996395,
+            "brier": 0.0016914089523768065,
+            "log_loss": 0.007768555927699939,
+            "top10_precision": 0.015122873345935728,
+            "top10_recall": 0.9025641025641026,
+            "top10_lift": 9.026261451214193
+          },
+          "bridge_gate_only": {
+            "n": 116388,
+            "positives": 195,
+            "base_rate": 0.0016754304567481184,
+            "roc_auc": 0.958234343522614,
+            "pr_auc": 0.24701606404739088,
+            "brier": 0.001987629412501559,
+            "log_loss": 0.0088618527995909,
+            "top10_precision": 0.015036947929197457,
+            "top10_recall": 0.8974358974358975,
+            "top10_lift": 8.97497587478684
+          },
+          "bridge_full": {
+            "n": 116388,
+            "positives": 195,
+            "base_rate": 0.0016754304567481184,
+            "roc_auc": 0.9580477838927143,
+            "pr_auc": 0.2571115404503795,
+            "brier": 0.00198876573552203,
+            "log_loss": 0.00888272472561232,
+            "top10_precision": 0.015036947929197457,
+            "top10_recall": 0.8974358974358975,
+            "top10_lift": 8.97497587478684
+          }
+        }
+      },
+      "complement": {
+        "n": 349530,
+        "positives": 708,
+        "base_rate": 0.0020255772036735045,
+        "small_sample_warning": false,
+        "models": {
+          "fixed_meta": {
+            "n": 349530,
+            "positives": 708,
+            "base_rate": 0.0020255772036735045,
+            "roc_auc": 0.9664903638386204,
+            "pr_auc": 0.21477828943107197,
+            "brier": 0.0022191742963613747,
+            "log_loss": 0.009225233188919824,
+            "top10_precision": 0.018911109203787944,
+            "top10_recall": 0.9336158192090396,
+            "top10_lift": 9.336158192090394
+          },
+          "fixed_meta_plus_interactions": {
+            "n": 349530,
+            "positives": 708,
+            "base_rate": 0.0020255772036735045,
+            "roc_auc": 0.9664882785311285,
+            "pr_auc": 0.2144789409740701,
+            "brier": 0.002208409006690492,
+            "log_loss": 0.009196947869823405,
+            "top10_precision": 0.018911109203787944,
+            "top10_recall": 0.9336158192090396,
+            "top10_lift": 9.336158192090394
+          },
+          "pooled_logistic": {
+            "n": 349530,
+            "positives": 708,
+            "base_rate": 0.0020255772036735045,
+            "roc_auc": 0.9668601799626033,
+            "pr_auc": 0.2226388206430781,
+            "brier": 0.002000820116418037,
+            "log_loss": 0.008523624019253353,
+            "top10_precision": 0.018939719051297457,
+            "top10_recall": 0.9350282485875706,
+            "top10_lift": 9.350282485875706
+          },
+          "bridge_gate_only": {
+            "n": 349530,
+            "positives": 708,
+            "base_rate": 0.0020255772036735045,
+            "roc_auc": 0.9664771798363027,
+            "pr_auc": 0.21417803842773003,
+            "brier": 0.0023140623046603677,
+            "log_loss": 0.009442999551685947,
+            "top10_precision": 0.018911109203787944,
+            "top10_recall": 0.9336158192090396,
+            "top10_lift": 9.336158192090394
+          },
+          "bridge_full": {
+            "n": 349530,
+            "positives": 708,
+            "base_rate": 0.0020255772036735045,
+            "roc_auc": 0.9665088157730682,
+            "pr_auc": 0.21612323201601263,
+            "brier": 0.0023002225027861046,
+            "log_loss": 0.00940423031772284,
+            "top10_precision": 0.018911109203787944,
+            "top10_recall": 0.9336158192090396,
+            "top10_lift": 9.336158192090394
+          }
+        }
+      }
+    },
+    "burned_recent": {
+      "definition": {
+        "feature": "fh_days_since_fire",
+        "operator": "<=",
+        "threshold": 30,
+        "source": "fixed 30-day recent-burn window (same as gate driver)",
+        "description": "recently burned / active-fire persistence context"
+      },
+      "slice": {
+        "n": 11441,
+        "positives": 601,
+        "base_rate": 0.0525303732191242,
+        "small_sample_warning": false,
+        "models": {
+          "fixed_meta": {
+            "n": 11441,
+            "positives": 601,
+            "base_rate": 0.0525303732191242,
+            "roc_auc": 0.8809786579562968,
+            "pr_auc": 0.3033424984174824,
+            "brier": 0.05342230644304024,
+            "log_loss": 0.17943429391214158,
+            "top10_precision": 0.2867132867132867,
+            "top10_recall": 0.5457570715474209,
+            "top10_lift": 5.458047775851436
+          },
+          "fixed_meta_plus_interactions": {
+            "n": 11441,
+            "positives": 601,
+            "base_rate": 0.0525303732191242,
+            "roc_auc": 0.8811521081100995,
+            "pr_auc": 0.3039114941214706,
+            "brier": 0.05299344532072347,
+            "log_loss": 0.17829943631088505,
+            "top10_precision": 0.2867132867132867,
+            "top10_recall": 0.5457570715474209,
+            "top10_lift": 5.458047775851436
+          },
+          "pooled_logistic": {
+            "n": 11441,
+            "positives": 601,
+            "base_rate": 0.0525303732191242,
+            "roc_auc": 0.88552335897735,
+            "pr_auc": 0.3213308927146668,
+            "brier": 0.04692517444723694,
+            "log_loss": 0.1621567322036779,
+            "top10_precision": 0.291958041958042,
+            "top10_recall": 0.5557404326123128,
+            "top10_lift": 5.557890113214572
+          },
+          "bridge_gate_only": {
+            "n": 11441,
+            "positives": 601,
+            "base_rate": 0.0525303732191242,
+            "roc_auc": 0.8804583074948885,
+            "pr_auc": 0.30127618457241445,
+            "brier": 0.05508907024391902,
+            "log_loss": 0.18372847343159915,
+            "top10_precision": 0.2875874125874126,
+            "top10_recall": 0.5474209650582362,
+            "top10_lift": 5.474688165411959
+          },
+          "bridge_full": {
+            "n": 11441,
+            "positives": 601,
+            "base_rate": 0.0525303732191242,
+            "roc_auc": 0.8816583369660652,
+            "pr_auc": 0.3070977891636325,
+            "brier": 0.05457843462081209,
+            "log_loss": 0.1822365347846725,
+            "top10_precision": 0.2875874125874126,
+            "top10_recall": 0.5474209650582362,
+            "top10_lift": 5.474688165411959
+          }
+        }
+      },
+      "complement": {
+        "n": 454477,
+        "positives": 302,
+        "base_rate": 0.0006645000737111009,
+        "small_sample_warning": false,
+        "models": {
+          "fixed_meta": {
+            "n": 454477,
+            "positives": 302,
+            "base_rate": 0.0006645000737111009,
+            "roc_auc": 0.914409709476137,
+            "pr_auc": 0.05949049838876166,
+            "brier": 0.0008627395168921321,
+            "log_loss": 0.0047945488499022025,
+            "top10_precision": 0.005324883930732501,
+            "top10_recall": 0.8013245033112583,
+            "top10_lift": 8.013368457574554
+          },
+          "fixed_meta_plus_interactions": {
+            "n": 454477,
+            "positives": 302,
+            "base_rate": 0.0006645000737111009,
+            "roc_auc": 0.9144196321326384,
+            "pr_auc": 0.05941833190189967,
+            "brier": 0.0008633570614088061,
+            "log_loss": 0.004796516563914763,
+            "top10_precision": 0.005324883930732501,
+            "top10_recall": 0.8013245033112583,
+            "top10_lift": 8.013368457574554
+          },
+          "pooled_logistic": {
+            "n": 454477,
+            "positives": 302,
+            "base_rate": 0.0006645000737111009,
+            "roc_auc": 0.9158545824118178,
+            "pr_auc": 0.06373181883609412,
+            "brier": 0.0007906570400482101,
+            "log_loss": 0.004462698481156331,
+            "top10_precision": 0.0053468875833388345,
+            "top10_recall": 0.804635761589404,
+            "top10_lift": 8.046481550374448
+          },
+          "bridge_gate_only": {
+            "n": 454477,
+            "positives": 302,
+            "base_rate": 0.0006645000737111009,
+            "roc_auc": 0.9142912791806117,
+            "pr_auc": 0.06089339113952598,
+            "brier": 0.0009019078121653951,
+            "log_loss": 0.004906711434040994,
+            "top10_precision": 0.005302880278126169,
+            "top10_recall": 0.7980132450331126,
+            "top10_lift": 7.980255364774659
+          },
+          "bridge_full": {
+            "n": 454477,
+            "positives": 302,
+            "base_rate": 0.0006645000737111009,
+            "roc_auc": 0.9141713397080873,
+            "pr_auc": 0.06075603990635383,
+            "brier": 0.0009044096122093178,
+            "log_loss": 0.004919797908027893,
+            "top10_precision": 0.005324883930732501,
+            "top10_recall": 0.8013245033112583,
+            "top10_lift": 8.013368457574554
+          }
+        }
+      }
+    },
+    "fire_season": {
+      "definition": {
+        "months": [
+          7,
+          8,
+          9,
+          10,
+          11
+        ],
+        "source": "Jul-Nov Pantanal fire season (same as modeling.py)",
+        "description": "fire season (Jul-Nov local months)"
+      },
+      "slice": {
+        "n": 194769,
+        "positives": 862,
+        "base_rate": 0.00442575563873101,
+        "small_sample_warning": false,
+        "models": {
+          "fixed_meta": {
+            "n": 194769,
+            "positives": 862,
+            "base_rate": 0.00442575563873101,
+            "roc_auc": 0.9650468877748066,
+            "pr_auc": 0.23191351809208643,
+            "brier": 0.004941024302419723,
+            "log_loss": 0.019757962877472186,
+            "top10_precision": 0.040716779626206616,
+            "top10_recall": 0.919953596287703,
+            "top10_lift": 9.199961080065703
+          },
+          "fixed_meta_plus_interactions": {
+            "n": 194769,
+            "positives": 862,
+            "base_rate": 0.00442575563873101,
+            "roc_auc": 0.9650429511398873,
+            "pr_auc": 0.2318545586399216,
+            "brier": 0.004917269676602453,
+            "log_loss": 0.019695903491976557,
+            "top10_precision": 0.040716779626206616,
+            "top10_recall": 0.919953596287703,
+            "top10_lift": 9.199961080065703
+          },
+          "pooled_logistic": {
+            "n": 194769,
+            "positives": 862,
+            "base_rate": 0.00442575563873101,
+            "roc_auc": 0.9660438914212912,
+            "pr_auc": 0.2433929904932814,
+            "brier": 0.004391018429700274,
+            "log_loss": 0.01796671346292665,
+            "top10_precision": 0.04102485109878825,
+            "top10_recall": 0.9269141531322506,
+            "top10_lift": 9.269569865034672
+          },
+          "bridge_gate_only": {
+            "n": 194769,
+            "positives": 862,
+            "base_rate": 0.00442575563873101,
+            "roc_auc": 0.9647969832501688,
+            "pr_auc": 0.23002649707375453,
+            "brier": 0.005130319765863842,
+            "log_loss": 0.020271029555549068,
+            "top10_precision": 0.040768124871636884,
+            "top10_recall": 0.9211136890951276,
+            "top10_lift": 9.211562544227197
+          },
+          "bridge_full": {
+            "n": 194769,
+            "positives": 862,
+            "base_rate": 0.00442575563873101,
+            "roc_auc": 0.9649112234382887,
+            "pr_auc": 0.23335805467283505,
+            "brier": 0.0051061353046291304,
+            "log_loss": 0.020214279911921446,
+            "top10_precision": 0.04081947011706716,
+            "top10_recall": 0.9222737819025522,
+            "top10_lift": 9.223164008388693
+          }
+        }
+      },
+      "complement": {
+        "n": 271149,
+        "positives": 41,
+        "base_rate": 0.00015120837620644,
+        "small_sample_warning": false,
+        "models": {
+          "fixed_meta": {
+            "n": 271149,
+            "positives": 41,
+            "base_rate": 0.00015120837620644,
+            "roc_auc": 0.7441597390581811,
+            "pr_auc": 0.005365226072442077,
+            "brier": 0.00015099267589193307,
+            "log_loss": 0.0014150200171250307,
+            "top10_precision": 0.0004056944751788744,
+            "top10_recall": 0.2682926829268293,
+            "top10_lift": 2.6830158841530882
+          },
+          "fixed_meta_plus_interactions": {
+            "n": 271149,
+            "positives": 41,
+            "base_rate": 0.00015120837620644,
+            "roc_auc": 0.7441542511903275,
+            "pr_auc": 0.005379200329145779,
+            "brier": 0.0001509953474661681,
+            "log_loss": 0.0014150112374463602,
+            "top10_precision": 0.0004056944751788744,
+            "top10_recall": 0.2682926829268293,
+            "top10_lift": 2.6830158841530882
+          },
+          "pooled_logistic": {
+            "n": 271149,
+            "positives": 41,
+            "base_rate": 0.00015120837620644,
+            "roc_auc": 0.744378983877184,
+            "pr_auc": 0.003618215764357694,
+            "brier": 0.00015110545090166495,
+            "log_loss": 0.0014164543343401718,
+            "top10_precision": 0.0004425757911042266,
+            "top10_recall": 0.2926829268292683,
+            "top10_lift": 2.9269264190760964
+          },
+          "bridge_gate_only": {
+            "n": 271149,
+            "positives": 41,
+            "base_rate": 0.00015120837620644,
+            "roc_auc": 0.7456590065627702,
+            "pr_auc": 0.007965321402750136,
+            "brier": 0.0001509987458284383,
+            "log_loss": 0.0014156674058721924,
+            "top10_precision": 0.0004425757911042266,
+            "top10_recall": 0.2926829268292683,
+            "top10_lift": 2.9269264190760964
+          },
+          "bridge_full": {
+            "n": 271149,
+            "positives": 41,
+            "base_rate": 0.00015120837620644,
+            "roc_auc": 0.744194555531285,
+            "pr_auc": 0.004536277581634285,
+            "brier": 0.00015101796679115173,
+            "log_loss": 0.0014154140496671693,
+            "top10_precision": 0.0004425757911042266,
+            "top10_recall": 0.2926829268292683,
+            "top10_lift": 2.9269264190760964
+          }
+        }
+      }
+    },
+    "cold_start": {
+      "definition": {
+        "feature": "fh_days_since_fire",
+        "operator": ">",
+        "threshold": 365,
+        "source": "no reference fire in the previous 365 days (includes never-recorded=9999)",
+        "description": "cold-start / no recent fire history"
+      },
+      "slice": {
+        "n": 350132,
+        "positives": 223,
+        "base_rate": 0.0006369026538562599,
+        "small_sample_warning": false,
+        "models": {
+          "fixed_meta": {
+            "n": 350132,
+            "positives": 223,
+            "base_rate": 0.0006369026538562599,
+            "roc_auc": 0.9229305449013157,
+            "pr_auc": 0.06361859645251658,
+            "brier": 0.0007959565466287234,
+            "log_loss": 0.004277354686156919,
+            "top10_precision": 0.005226630108816725,
+            "top10_recall": 0.820627802690583,
+            "top10_lift": 8.206324902512186
+          },
+          "fixed_meta_plus_interactions": {
+            "n": 350132,
+            "positives": 223,
+            "base_rate": 0.0006369026538562599,
+            "roc_auc": 0.9229462056034633,
+            "pr_auc": 0.06360206736892239,
+            "brier": 0.0007965010359788975,
+            "log_loss": 0.004278678052216903,
+            "top10_precision": 0.005226630108816725,
+            "top10_recall": 0.820627802690583,
+            "top10_lift": 8.206324902512186
+          },
+          "pooled_logistic": {
+            "n": 350132,
+            "positives": 223,
+            "base_rate": 0.0006369026538562599,
+            "roc_auc": 0.924670818000124,
+            "pr_auc": 0.06857085454648316,
+            "brier": 0.0007288670567257244,
+            "log_loss": 0.003969454394265748,
+            "top10_precision": 0.005169508468283209,
+            "top10_recall": 0.8116591928251121,
+            "top10_lift": 8.11663829155577
+          },
+          "bridge_gate_only": {
+            "n": 350132,
+            "positives": 223,
+            "base_rate": 0.0006369026538562599,
+            "roc_auc": 0.9223495225991302,
+            "pr_auc": 0.0649849283543295,
+            "brier": 0.0008308841904419962,
+            "log_loss": 0.004376628537249964,
+            "top10_precision": 0.005226630108816725,
+            "top10_recall": 0.820627802690583,
+            "top10_lift": 8.206324902512186
+          },
+          "bridge_full": {
+            "n": 350132,
+            "positives": 223,
+            "base_rate": 0.0006369026538562599,
+            "roc_auc": 0.9222839193795767,
+            "pr_auc": 0.06498127759863509,
+            "brier": 0.0008329572495638332,
+            "log_loss": 0.004384853876124237,
+            "top10_precision": 0.005198069288549967,
+            "top10_recall": 0.8161434977578476,
+            "top10_lift": 8.161481597033978
+          }
+        }
+      },
+      "complement": {
+        "n": 115786,
+        "positives": 680,
+        "base_rate": 0.005872903459831068,
+        "small_sample_warning": false,
+        "models": {
+          "fixed_meta": {
+            "n": 115786,
+            "positives": 680,
+            "base_rate": 0.005872903459831068,
+            "roc_auc": 0.9688515240683523,
+            "pr_auc": 0.2713645171220025,
+            "brier": 0.0062581833541982676,
+            "log_loss": 0.023614955031975544,
+            "top10_precision": 0.05527724995681465,
+            "top10_recall": 0.9411764705882353,
+            "top10_lift": 9.412252446323148
+          },
+          "fixed_meta_plus_interactions": {
+            "n": 115786,
+            "positives": 680,
+            "base_rate": 0.005872903459831068,
+            "roc_auc": 0.9688352219590944,
+            "pr_auc": 0.2715910425485686,
+            "brier": 0.006216584339928177,
+            "log_loss": 0.023506539697997313,
+            "top10_precision": 0.05527724995681465,
+            "top10_recall": 0.9411764705882353,
+            "top10_lift": 9.412252446323148
+          },
+          "pooled_logistic": {
+            "n": 115786,
+            "positives": 680,
+            "base_rate": 0.005872903459831068,
+            "roc_auc": 0.9695342196093424,
+            "pr_auc": 0.28585828368993677,
+            "brier": 0.005536132866973009,
+            "log_loss": 0.021536247774253444,
+            "top10_precision": 0.055536362065987215,
+            "top10_recall": 0.9455882352941176,
+            "top10_lift": 9.456372379665288
+          },
+          "bridge_gate_only": {
+            "n": 115786,
+            "positives": 680,
+            "base_rate": 0.005872903459831068,
+            "roc_auc": 0.9688890086988873,
+            "pr_auc": 0.269153365199973,
+            "brier": 0.0064710005185629775,
+            "log_loss": 0.024179324390990027,
+            "top10_precision": 0.05527724995681465,
+            "top10_recall": 0.9411764705882353,
+            "top10_lift": 9.412252446323148
+          },
+          "bridge_full": {
+            "n": 115786,
+            "positives": 680,
+            "base_rate": 0.005872903459831068,
+            "roc_auc": 0.9689574494506853,
+            "pr_auc": 0.27420908714418357,
+            "brier": 0.006424094882977917,
+            "log_loss": 0.02405839679203962,
+            "top10_precision": 0.05527724995681465,
+            "top10_recall": 0.9411764705882353,
+            "top10_lift": 9.412252446323148
+          }
+        }
+      }
+    }
+  },
+  "gate_behaviour_2024_test": {
+    "overall_mean": {
+      "weather": 0.28720356993099866,
+      "wind": 0.01919181721385066,
+      "fire_history": 0.5358859411234393,
+      "road": 9.799809418461911e-07,
+      "terrain": 0.14061932297893834,
+      "settlement": 9.799866310685248e-07,
+      "fuel": 0.017097388785200097
+    },
+    "slices": {
+      "heavy_rain": {
+        "n": 56806,
+        "positives": 6,
+        "mean_g": {
+          "weather": 0.29248203199715245,
+          "wind": 0.018978359402694954,
+          "fire_history": 0.5249901171704646,
+          "road": 9.934360490799664e-07,
+          "terrain": 0.14570967970861765,
+          "settlement": 9.934412475419079e-07,
+          "fuel": 0.01783782484377366
+        },
+        "complement_mean_g": {
+          "weather": 0.2864706451668022,
+          "wind": 0.019221456247710603,
+          "fire_history": 0.5373988475536411,
+          "road": 9.781126739353945e-07,
+          "terrain": 0.13991251700799115,
+          "settlement": 9.781184313007668e-07,
+          "fuel": 0.016994577792749793
+        },
+        "delta_vs_complement": {
+          "weather": 0.0060113868303502405,
+          "wind": -0.0002430968450156494,
+          "fire_history": -0.01240873038317647,
+          "road": 1.532337514457187e-08,
+          "terrain": 0.005797162700626496,
+          "settlement": 1.532281624114102e-08,
+          "fuel": 0.0008432470510238675
+        },
+        "delta_vs_prior": {
+          "weather": 0.024961185567969613,
+          "wind": -0.0007847339257758615,
+          "fire_history": -0.006365397824439123,
+          "road": 9.934360490799664e-07,
+          "terrain": -0.018639049025434312,
+          "settlement": 9.934412475419079e-07,
+          "fuel": 0.000826008330383033
+        },
+        "delta_vs_overall": {
+          "weather": 0.0052784620661537884,
+          "wind": -0.00021345781115570533,
+          "fire_history": -0.010895823952974726,
+          "road": 1.3455107233775219e-08,
+          "terrain": 0.005090356729679307,
+          "settlement": 1.345461647338307e-08,
+          "fuel": 0.0007404360585735632
+        }
+      },
+      "heavy_rain_7d": {
+        "n": 124877,
+        "positives": 24,
+        "mean_g": {
+          "weather": 0.28615615826778307,
+          "wind": 0.018945933741715666,
+          "fire_history": 0.5328273006408105,
+          "road": 9.861036060375813e-07,
+          "terrain": 0.14456017443462765,
+          "settlement": 9.861089398514675e-07,
+          "fuel": 0.01750846070251727
+        },
+        "complement_mean_g": {
+          "weather": 0.2875870945695828,
+          "wind": 0.019281850935162173,
+          "fire_history": 0.537005905724614,
+          "road": 9.777390414992292e-07,
+          "terrain": 0.13917632431534038,
+          "settlement": 9.777448608594075e-07,
+          "fuel": 0.01694686897139819
+        },
+        "delta_vs_complement": {
+          "weather": -0.0014309363017997456,
+          "wind": -0.0003359171934465069,
+          "fire_history": -0.004178605083803522,
+          "road": 8.364564538352108e-09,
+          "terrain": 0.00538385011928727,
+          "settlement": 8.364078992059943e-09,
+          "fuel": 0.0005615917311190786
+        },
+        "delta_vs_prior": {
+          "weather": 0.018635311838600233,
+          "wind": -0.0008171595867551493,
+          "fire_history": 0.0014717856459067757,
+          "road": 9.861036060375813e-07,
+          "terrain": -0.019788554299424305,
+          "settlement": 9.861089398514675e-07,
+          "fuel": 0.0004966441891266424
+        },
+        "delta_vs_overall": {
+          "weather": -0.0010474116632155916,
+          "wind": -0.0002458834721349931,
+          "fire_history": -0.003058640482628827,
+          "road": 6.122664191390145e-09,
+          "terrain": 0.003940851455689315,
+          "settlement": 6.122308782942688e-09,
+          "fuel": 0.0004110719173171726
+        }
+      },
+      "near_city": {
+        "n": 116388,
+        "positives": 195,
+        "mean_g": {
+          "weather": 0.3090040862227992,
+          "wind": 0.020022318560628662,
+          "fire_history": 0.5096081643017967,
+          "road": 1.0069956006160278e-06,
+          "terrain": 0.14336935389351194,
+          "settlement": 1.007001576764136e-06,
+          "fuel": 0.01799406302408614
+        },
+        "complement_mean_g": {
+          "weather": 0.27994434042231536,
+          "wind": 0.01891527330989735,
+          "fire_history": 0.5446360280650963,
+          "road": 9.709854847898476e-07,
+          "terrain": 0.13970360587858818,
+          "settlement": 9.709910784704052e-07,
+          "fuel": 0.016798810347539616
+        },
+        "delta_vs_complement": {
+          "weather": 0.029059745800483816,
+          "wind": 0.0011070452507313117,
+          "fire_history": -0.03502786376329958,
+          "road": 3.601011582618017e-08,
+          "terrain": 0.003665748014923753,
+          "settlement": 3.6010498293730826e-08,
+          "fuel": 0.0011952526765465245
+        },
+        "delta_vs_prior": {
+          "weather": 0.041483239793616344,
+          "wind": 0.00025922523215784685,
+          "fire_history": -0.02174735069310707,
+          "road": 1.0069956006160278e-06,
+          "terrain": -0.02097937484054002,
+          "settlement": 1.007001576764136e-06,
+          "fuel": 0.0009822465106955128
+        },
+        "delta_vs_overall": {
+          "weather": 0.02180051629180052,
+          "wind": 0.000830501346778003,
+          "fire_history": -0.026277776821642673,
+          "road": 2.7014658769836625e-08,
+          "terrain": 0.002750030914573598,
+          "settlement": 2.7014945695611216e-08,
+          "fuel": 0.000896674238886043
+        }
+      },
+      "burned_recent": {
+        "n": 11441,
+        "positives": 601,
+        "mean_g": {
+          "weather": 0.24096342088504868,
+          "wind": 0.018773526616659007,
+          "fire_history": 0.5220447565542198,
+          "road": 9.642089199782452e-07,
+          "terrain": 0.2046453151648775,
+          "settlement": 9.642193192939303e-07,
+          "fuel": 0.013571052350955811
+        },
+        "complement_mean_g": {
+          "weather": 0.28836761903631025,
+          "wind": 0.01920234725766469,
+          "fire_history": 0.5362343789820251,
+          "road": 9.803779865859494e-07,
+          "terrain": 0.13900753321488135,
+          "settlement": 9.803835572364348e-07,
+          "fuel": 0.017186160747574848
+        },
+        "delta_vs_complement": {
+          "weather": -0.04740419815126157,
+          "wind": -0.00042882064100568246,
+          "fire_history": -0.014189622427805304,
+          "road": -1.6169066607704177e-08,
+          "terrain": 0.06563778194999614,
+          "settlement": -1.616423794250449e-08,
+          "fuel": -0.0036151083966190368
+        },
+        "delta_vs_prior": {
+          "weather": -0.02655742554413415,
+          "wind": -0.0009895667118118082,
+          "fire_history": -0.009310758440683964,
+          "road": 9.642089199782452e-07,
+          "terrain": 0.04029658643082554,
+          "settlement": 9.642193192939303e-07,
+          "fuel": -0.0034407641624348163
+        },
+        "delta_vs_overall": {
+          "weather": -0.046240149045949974,
+          "wind": -0.000418290597191652,
+          "fire_history": -0.013841184569219567,
+          "road": -1.577202186794594e-08,
+          "terrain": 0.06402599218593916,
+          "settlement": -1.5767311774594506e-08,
+          "fuel": -0.003526336434244286
+        }
+      },
+      "fire_season": {
+        "n": 194769,
+        "positives": 862,
+        "mean_g": {
+          "weather": 0.288286343693832,
+          "wind": 0.019370661972397944,
+          "fire_history": 0.5358762869185684,
+          "road": 9.767705300973696e-07,
+          "terrain": 0.1396789743640824,
+          "settlement": 9.767765703290128e-07,
+          "fuel": 0.016785779504018897
+        },
+        "complement_mean_g": {
+          "weather": 0.28642580286192115,
+          "wind": 0.019063351260527956,
+          "fire_history": 0.5358928758339804,
+          "road": 9.822870122573161e-07,
+          "terrain": 0.14129478466003206,
+          "settlement": 9.822924493462024e-07,
+          "fuel": 0.017321220804076734
+        },
+        "delta_vs_complement": {
+          "weather": 0.0018605408319108396,
+          "wind": 0.0003073107118699882,
+          "fire_history": -1.658891541200802e-05,
+          "road": -5.516482159946564e-09,
+          "terrain": -0.0016158102959496767,
+          "settlement": -5.515879017189573e-09,
+          "fuel": -0.0005354413000578373
+        },
+        "delta_vs_prior": {
+          "weather": 0.020765497264649158,
+          "wind": -0.0003924313560728712,
+          "fire_history": 0.004520771923664624,
+          "road": 9.767705300973696e-07,
+          "terrain": -0.02466975436996957,
+          "settlement": 9.767765703290128e-07,
+          "fuel": -0.00022603700937173093
+        },
+        "delta_vs_overall": {
+          "weather": 0.0010827737628333334,
+          "wind": 0.00017884475854728493,
+          "fire_history": -9.654204870979122e-06,
+          "road": -3.2104117488215902e-09,
+          "terrain": -0.0009403486148559514,
+          "settlement": -3.2100607395119543e-09,
+          "fuel": -0.00031160928118120074
+        }
+      },
+      "cold_start": {
+        "n": 350132,
+        "positives": 223,
+        "mean_g": {
+          "weather": 0.2890875190926826,
+          "wind": 0.01922980719271985,
+          "fire_history": 0.535477303091201,
+          "road": 9.809829881293618e-07,
+          "terrain": 0.13900463791979129,
+          "settlement": 9.8098856925065e-07,
+          "fuel": 0.01719877073204786
+        },
+        "complement_mean_g": {
+          "weather": 0.28150658680800683,
+          "wind": 0.019076937113653488,
+          "fire_history": 0.5371216453666439,
+          "road": 9.769507959803774e-07,
+          "terrain": 0.14550206276724845,
+          "settlement": 9.769568120957318e-07,
+          "fuel": 0.01679081403683932
+        },
+        "delta_vs_complement": {
+          "weather": 0.007580932284675768,
+          "wind": 0.0001528700790663605,
+          "fire_history": -0.001644342275442856,
+          "road": 4.032192148984388e-09,
+          "terrain": -0.006497424847457162,
+          "settlement": 4.031757154918076e-09,
+          "fuel": 0.00040795669520853756
+        },
+        "delta_vs_prior": {
+          "weather": 0.021566672663499764,
+          "wind": -0.0005332861357509669,
+          "fire_history": 0.004121788096297263,
+          "road": 9.809829881293618e-07,
+          "terrain": -0.025344090814260672,
+          "settlement": 9.8098856925065e-07,
+          "fuel": 0.0001869542186572308
+        },
+        "delta_vs_overall": {
+          "weather": 0.0018839491616839399,
+          "wind": 3.7989978869189256e-05,
+          "fire_history": -0.00040863803223833983,
+          "road": 1.0020462831706112e-09,
+          "terrain": -0.001614685059147053,
+          "settlement": 1.001938182125118e-09,
+          "fuel": 0.000101381946847761
+        }
+      }
+    },
+    "variation": {
+      "std_by_expert": {
+        "weather": 0.02339262882161809,
+        "wind": 0.0008387950937960919,
+        "fire_history": 0.022595119390815325,
+        "road": 2.2154576030700917e-08,
+        "terrain": 0.012610662481455183,
+        "settlement": 2.2154532638974883e-08,
+        "fuel": 0.001007446247291128
+      },
+      "max_std": 0.02339262882161809,
+      "min_std": 2.2154532638974883e-08,
+      "mean_l1_distance_from_prior": 0.06870472400387431,
+      "gate_collapsed_rule_of_thumb": false
+    },
+    "signals": {
+      "heavy_rain_weather_weight_delta": 0.0060113868303502405,
+      "heavy_rain_fire_history_weight_delta": -0.01240873038317647,
+      "heavy_rain_7d_weather_weight_delta": -0.0014309363017997456,
+      "near_city_fire_history_weight_delta": -0.03502786376329958,
+      "near_city_road_weight_delta": 3.601011582618017e-08,
+      "near_city_weather_weight_delta": 0.029059745800483816,
+      "burned_fire_history_weight_delta": -0.014189622427805304,
+      "burned_weather_weight_delta": -0.04740419815126157,
+      "cold_start_fire_history_weight_delta": -0.001644342275442856,
+      "fire_season_weather_weight_delta": 0.0018605408319108396,
+      "fire_season_fire_history_weight_delta": -1.658891541200802e-05
+    },
+    "burned_risk": {
+      "mean_p_bridge_burned": 0.10922940178510801,
+      "mean_p_bridge_not_burned": 0.002355105110492969,
+      "mean_p_fixed_burned": 0.10646712181692965,
+      "mean_p_fixed_not_burned": 0.00222564109674334,
+      "positive_rate_burned": 0.0525303732191242,
+      "positive_rate_not_burned": 0.0006645000737111009,
+      "burned_share_of_positives": 0.6655592469545958
+    },
+    "cold_start_risk": {
+      "mean_p_bridge_cold": 0.002008993745223822,
+      "mean_p_bridge_not_cold": 0.013962151668787478,
+      "positive_rate_cold": 0.0006369026538562599,
+      "positive_rate_not_cold": 0.005872903459831068,
+      "cold_share_of_positives": 0.2469545957918051
+    },
+    "gate_only_overall_mean": {
+      "weather": 0.28507110103726613,
+      "wind": 0.01987941126276025,
+      "fire_history": 0.5357126458721241,
+      "road": 9.839027699521711e-07,
+      "terrain": 0.142439093116685,
+      "settlement": 9.83909415310205e-07,
+      "fuel": 0.01689578089897925
+    },
+    "full_gate_summary": {
+      "mean": {
+        "weather": 0.28720356993099866,
+        "wind": 0.01919181721385066,
+        "fire_history": 0.5358859411234393,
+        "road": 9.799809418461911e-07,
+        "terrain": 0.14061932297893834,
+        "settlement": 9.799866310685248e-07,
+        "fuel": 0.017097388785200097
+      },
+      "std": {
+        "weather": 0.02339262882161809,
+        "wind": 0.0008387950937960919,
+        "fire_history": 0.022595119390815325,
+        "road": 2.2154576030700917e-08,
+        "terrain": 0.012610662481455183,
+        "settlement": 2.2154532638974883e-08,
+        "fuel": 0.001007446247291128
+      },
+      "min": {
+        "weather": 0.19489138207601947,
+        "wind": 0.016846973792114483,
+        "fire_history": 0.3308939652419615,
+        "road": 9.266722631724171e-07,
+        "terrain": 0.10911588319229354,
+        "settlement": 9.266810334544096e-07,
+        "fuel": 0.01208629886834918
+      },
+      "max": {
+        "weather": 0.4699666262911902,
+        "wind": 0.02862824538947259,
+        "fire_history": 0.5878801303509232,
+        "road": 1.1882781476072125e-06,
+        "terrain": 0.2577489633009015,
+        "settlement": 1.1882808893530212e-06,
+        "fuel": 0.024761676693477504
+      },
+      "p10": {
+        "weather": 0.26137605940528047,
+        "wind": 0.01827439288123007,
+        "fire_history": 0.507406328421183,
+        "road": 9.573472859851648e-07,
+        "terrain": 0.12959212126595174,
+        "settlement": 9.573526123933883e-07,
+        "fuel": 0.01615322947239274
+      },
+      "p50": {
+        "weather": 0.2846948371550501,
+        "wind": 0.019076452494434716,
+        "fire_history": 0.5397731487518103,
+        "road": 9.756062828130112e-07,
+        "terrain": 0.1396310166364315,
+        "settlement": 9.756116336025633e-07,
+        "fuel": 0.01707123510973619
+      },
+      "p90": {
+        "weather": 0.31663820489771793,
+        "wind": 0.02022460658855709,
+        "fire_history": 0.5600950154271043,
+        "road": 1.0085683731870214e-06,
+        "terrain": 0.1485072778689626,
+        "settlement": 1.0085743758368335e-06,
+        "fuel": 0.01821952898288947
+      },
+      "mean_abs_deviation_from_prior": {
+        "weather": 0.0233692891036222,
+        "wind": 0.0008402910706134908,
+        "fire_history": 0.018037216935815618,
+        "road": 9.799809418461911e-07,
+        "terrain": 0.025758915715511664,
+        "settlement": 9.799866310685248e-07,
+        "fuel": 0.0006970512107384172
+      },
+      "mean_l1_distance_from_prior": 0.06870472400387431,
+      "share_rows_l1_gt_0.05": 0.7671929395301319,
+      "share_rows_l1_gt_0.10": 0.10816924866607429,
+      "dominant_expert_share": {
+        "weather": 0.0007941311561261853,
+        "wind": 0.0,
+        "fire_history": 0.9992058688438739,
+        "road": 0.0,
+        "terrain": 0.0,
+        "settlement": 0.0,
+        "fuel": 0.0
+      },
+      "entropy": {
+        "mean": 1.1119290387811471,
+        "p10": 1.0924542349184547,
+        "p50": 1.1086745331142893,
+        "p90": 1.1358891720868705,
+        "max": 1.9459101490553132,
+        "normalized_mean": 0.5714184898624217
+      },
+      "burned_rows": 11441
+    },
+    "gate_only_gate_summary": {
+      "mean": {
+        "weather": 0.28507110103726613,
+        "wind": 0.01987941126276025,
+        "fire_history": 0.5357126458721241,
+        "road": 9.839027699521711e-07,
+        "terrain": 0.142439093116685,
+        "settlement": 9.83909415310205e-07,
+        "fuel": 0.01689578089897925
+      },
+      "std": {
+        "weather": 0.021734176759219202,
+        "wind": 0.0010182197930937165,
+        "fire_history": 0.020895744250828678,
+        "road": 2.3620016817779246e-08,
+        "terrain": 0.012525750680170157,
+        "settlement": 2.3620031185276326e-08,
+        "fuel": 0.0011407271420402498
+      },
+      "min": {
+        "weather": 0.20342798723565975,
+        "wind": 0.01745267262814909,
+        "fire_history": 0.36861768055044986,
+        "road": 9.315874539223036e-07,
+        "terrain": 0.10663833865370116,
+        "settlement": 9.315966717268397e-07,
+        "fuel": 0.011113483737228173
+      },
+      "max": {
+        "weather": 0.4276895555567441,
+        "wind": 0.032484051241668165,
+        "fire_history": 0.5847007102385942,
+        "road": 1.2126679417664093e-06,
+        "terrain": 0.2572857181900331,
+        "settlement": 1.2126720525734672e-06,
+        "fuel": 0.025794256084803815
+      },
+      "p10": {
+        "weather": 0.26023201801841317,
+        "wind": 0.01875140863087991,
+        "fire_history": 0.5092257505620726,
+        "road": 9.601586367136767e-07,
+        "terrain": 0.1299218970650312,
+        "settlement": 9.601653721871838e-07,
+        "fuel": 0.01583824673861079
+      },
+      "p50": {
+        "weather": 0.28273716941740623,
+        "wind": 0.0197475008437078,
+        "fire_history": 0.539215084690859,
+        "road": 9.791154170524432e-07,
+        "terrain": 0.1417651158628449,
+        "settlement": 9.791219438990248e-07,
+        "fuel": 0.016882047088470326
+      },
+      "p90": {
+        "weather": 0.3130273375324062,
+        "wind": 0.0211364256091769,
+        "fire_history": 0.558477398259715,
+        "road": 1.0140575806311603e-06,
+        "terrain": 0.1522198055321408,
+        "settlement": 1.0140645258269944e-06,
+        "fuel": 0.018137227196313395
+      },
+      "mean_abs_deviation_from_prior": {
+        "weather": 0.021330300144522772,
+        "wind": 0.0007572160853259057,
+        "fire_history": 0.016860339465526578,
+        "road": 9.839027699521711e-07,
+        "terrain": 0.023693333242524584,
+        "settlement": 9.83909415310205e-07,
+        "fuel": 0.0007878101434431716
+      },
+      "mean_l1_distance_from_prior": 0.06343096689352827,
+      "share_rows_l1_gt_0.05": 0.6604874677518362,
+      "share_rows_l1_gt_0.10": 0.0883073845612318,
+      "dominant_expert_share": {
+        "weather": 3.648710717336527e-05,
+        "wind": 0.0,
+        "fire_history": 0.9999635128928266,
+        "road": 0.0,
+        "terrain": 0.0,
+        "settlement": 0.0,
+        "fuel": 0.0
+      },
+      "entropy": {
+        "mean": 1.1147734838642727,
+        "p10": 1.0955012177703929,
+        "p50": 1.111284754177995,
+        "p90": 1.1388598855912189,
+        "max": 1.9459101490553132,
+        "normalized_mean": 0.5728802454756018
+      },
+      "burned_rows": 11441
+    },
+    "definitions": {
+      "heavy_rain": {
+        "feature": "wx_rain_30d_sum",
+        "operator": ">=",
+        "threshold": 170.7,
+        "source": "2023 calibration 75th percentile (gate driver heavy_rain)",
+        "description": "heavy 30-day rain (>= 2023 q75)"
+      },
+      "heavy_rain_7d": {
+        "feature": "wx_rain_7d_sum",
+        "operator": ">=",
+        "threshold": 30.1,
+        "source": "2023 calibration 75th percentile",
+        "description": "heavy 7-day rain (>= 2023 q75); more positives than the 30-day slice"
+      },
+      "near_city": {
+        "feature": "dist_nearest_builtup_m",
+        "operator": "<=",
+        "threshold": 2705.61,
+        "source": "2023 calibration 25th percentile",
+        "description": "near built-up/city (nearest built-up cell <= 2023 q25)"
+      },
+      "burned_recent": {
+        "feature": "fh_days_since_fire",
+        "operator": "<=",
+        "threshold": 30,
+        "source": "fixed 30-day recent-burn window (same as gate driver)",
+        "description": "recently burned / active-fire persistence context"
+      },
+      "fire_season": {
+        "months": [
+          7,
+          8,
+          9,
+          10,
+          11
+        ],
+        "source": "Jul-Nov Pantanal fire season (same as modeling.py)",
+        "description": "fire season (Jul-Nov local months)"
+      },
+      "cold_start": {
+        "feature": "fh_days_since_fire",
+        "operator": ">",
+        "threshold": 365,
+        "source": "no reference fire in the previous 365 days (includes never-recorded=9999)",
+        "description": "cold-start / no recent fire history"
+      }
+    }
+  },
+  "gate_weight_slices_2024_test": {
+    "heavy_rain": {
+      "full": {
+        "n": 56806,
+        "positives": 6,
+        "mean": {
+          "weather": 0.29248203199715245,
+          "wind": 0.018978359402694954,
+          "fire_history": 0.5249901171704646,
+          "road": 9.934360490799664e-07,
+          "terrain": 0.14570967970861765,
+          "settlement": 9.934412475419079e-07,
+          "fuel": 0.01783782484377366
+        },
+        "complement_mean": {
+          "weather": 0.2864706451668022,
+          "wind": 0.019221456247710603,
+          "fire_history": 0.5373988475536411,
+          "road": 9.781126739353945e-07,
+          "terrain": 0.13991251700799115,
+          "settlement": 9.781184313007668e-07,
+          "fuel": 0.016994577792749793
+        },
+        "delta_vs_complement": {
+          "weather": 0.0060113868303502405,
+          "wind": -0.0002430968450156494,
+          "fire_history": -0.01240873038317647,
+          "road": 1.532337514457187e-08,
+          "terrain": 0.005797162700626496,
+          "settlement": 1.532281624114102e-08,
+          "fuel": 0.0008432470510238675
+        },
+        "delta_vs_prior": {
+          "weather": 0.024961185567969613,
+          "wind": -0.0007847339257758615,
+          "fire_history": -0.006365397824439123,
+          "road": 9.934360490799664e-07,
+          "terrain": -0.018639049025434312,
+          "settlement": 9.934412475419079e-07,
+          "fuel": 0.000826008330383033
+        },
+        "delta_vs_overall": {
+          "weather": 0.0052784620661537884,
+          "wind": -0.00021345781115570533,
+          "fire_history": -0.010895823952974726,
+          "road": 1.3455107233775219e-08,
+          "terrain": 0.005090356729679307,
+          "settlement": 1.345461647338307e-08,
+          "fuel": 0.0007404360585735632
+        }
+      },
+      "gate_only": {
+        "n": 56806,
+        "positives": 6,
+        "mean": {
+          "weather": 0.28863912469057756,
+          "wind": 0.019485613988831304,
+          "fire_history": 0.5256051700246838,
+          "road": 9.97139587790765e-07,
+          "terrain": 0.14855213323999933,
+          "settlement": 9.971458032256178e-07,
+          "fuel": 0.017715963770517013
+        },
+        "complement_mean": {
+          "weather": 0.2845756739863607,
+          "wind": 0.01993409078314295,
+          "fire_history": 0.5371160886286057,
+          "road": 9.820648119501101e-07,
+          "terrain": 0.1415902855597202,
+          "settlement": 9.820715170038172e-07,
+          "fuel": 0.016781896905841493
+        },
+        "delta_vs_complement": {
+          "weather": 0.0040634507042168755,
+          "wind": -0.00044847679431164744,
+          "fire_history": -0.011510918603921949,
+          "road": 1.5074775840654947e-08,
+          "terrain": 0.006961847680279132,
+          "settlement": 1.507428622180063e-08,
+          "fuel": 0.0009340668646755194
+        },
+        "delta_vs_prior": {
+          "weather": 0.02111827826139473,
+          "wind": -0.0002774793396395116,
+          "fire_history": -0.005750344970219978,
+          "road": 9.97139587790765e-07,
+          "terrain": -0.01579659549405263,
+          "settlement": 9.971458032256178e-07,
+          "fuel": 0.0007041472571263849
+        },
+        "delta_vs_overall": {
+          "weather": 0.0035680236533114362,
+          "wind": -0.0003937972739289468,
+          "fire_history": -0.010107475847440317,
+          "road": 1.323681783859393e-08,
+          "terrain": 0.006113040123314317,
+          "settlement": 1.3236387915412754e-08,
+          "fuel": 0.0008201828715377613
+        }
+      }
+    },
+    "heavy_rain_7d": {
+      "full": {
+        "n": 124877,
+        "positives": 24,
+        "mean": {
+          "weather": 0.28615615826778307,
+          "wind": 0.018945933741715666,
+          "fire_history": 0.5328273006408105,
+          "road": 9.861036060375813e-07,
+          "terrain": 0.14456017443462765,
+          "settlement": 9.861089398514675e-07,
+          "fuel": 0.01750846070251727
+        },
+        "complement_mean": {
+          "weather": 0.2875870945695828,
+          "wind": 0.019281850935162173,
+          "fire_history": 0.537005905724614,
+          "road": 9.777390414992292e-07,
+          "terrain": 0.13917632431534038,
+          "settlement": 9.777448608594075e-07,
+          "fuel": 0.01694686897139819
+        },
+        "delta_vs_complement": {
+          "weather": -0.0014309363017997456,
+          "wind": -0.0003359171934465069,
+          "fire_history": -0.004178605083803522,
+          "road": 8.364564538352108e-09,
+          "terrain": 0.00538385011928727,
+          "settlement": 8.364078992059943e-09,
+          "fuel": 0.0005615917311190786
+        },
+        "delta_vs_prior": {
+          "weather": 0.018635311838600233,
+          "wind": -0.0008171595867551493,
+          "fire_history": 0.0014717856459067757,
+          "road": 9.861036060375813e-07,
+          "terrain": -0.019788554299424305,
+          "settlement": 9.861089398514675e-07,
+          "fuel": 0.0004966441891266424
+        },
+        "delta_vs_overall": {
+          "weather": -0.0010474116632155916,
+          "wind": -0.0002458834721349931,
+          "fire_history": -0.003058640482628827,
+          "road": 6.122664191390145e-09,
+          "terrain": 0.003940851455689315,
+          "settlement": 6.122308782942688e-09,
+          "fuel": 0.0004110719173171726
+        }
+      },
+      "gate_only": {
+        "n": 124877,
+        "positives": 24,
+        "mean": {
+          "weather": 0.28320240007886993,
+          "wind": 0.01950412908018796,
+          "fire_history": 0.5328858690525731,
+          "road": 9.898486225017014e-07,
+          "terrain": 0.1470498964917991,
+          "settlement": 9.89854945496437e-07,
+          "fuel": 0.017355725593001928
+        },
+        "complement_mean": {
+          "weather": 0.28575535240171096,
+          "wind": 0.020016826157488683,
+          "fire_history": 0.5367477103039522,
+          "road": 9.817256116960444e-07,
+          "terrain": 0.14075078205416142,
+          "settlement": 9.817323750919732e-07,
+          "fuel": 0.016727365624700005
+        },
+        "delta_vs_complement": {
+          "weather": -0.002552952322841029,
+          "wind": -0.0005126970773007243,
+          "fire_history": -0.0038618412513791167,
+          "road": 8.123010805657091e-09,
+          "terrain": 0.006299114437637671,
+          "settlement": 8.122570404463845e-09,
+          "fuel": 0.0006283599683019232
+        },
+        "delta_vs_prior": {
+          "weather": 0.015681553649687097,
+          "wind": -0.0002589642482828565,
+          "fire_history": 0.0015303540576693253,
+          "road": 9.898486225017014e-07,
+          "terrain": -0.01729883224225287,
+          "settlement": 9.89854945496437e-07,
+          "fuel": 0.00034390907961130007
+        },
+        "delta_vs_overall": {
+          "weather": -0.0018687009583961967,
+          "wind": -0.0003752821825722917,
+          "fire_history": -0.0028267768195510135,
+          "road": 5.945852549530318e-09,
+          "terrain": 0.004610803375114075,
+          "settlement": 5.94553018623206e-09,
+          "fuel": 0.00045994469402267646
+        }
+      }
+    },
+    "near_city": {
+      "full": {
+        "n": 116388,
+        "positives": 195,
+        "mean": {
+          "weather": 0.3090040862227992,
+          "wind": 0.020022318560628662,
+          "fire_history": 0.5096081643017967,
+          "road": 1.0069956006160278e-06,
+          "terrain": 0.14336935389351194,
+          "settlement": 1.007001576764136e-06,
+          "fuel": 0.01799406302408614
+        },
+        "complement_mean": {
+          "weather": 0.27994434042231536,
+          "wind": 0.01891527330989735,
+          "fire_history": 0.5446360280650963,
+          "road": 9.709854847898476e-07,
+          "terrain": 0.13970360587858818,
+          "settlement": 9.709910784704052e-07,
+          "fuel": 0.016798810347539616
+        },
+        "delta_vs_complement": {
+          "weather": 0.029059745800483816,
+          "wind": 0.0011070452507313117,
+          "fire_history": -0.03502786376329958,
+          "road": 3.601011582618017e-08,
+          "terrain": 0.003665748014923753,
+          "settlement": 3.6010498293730826e-08,
+          "fuel": 0.0011952526765465245
+        },
+        "delta_vs_prior": {
+          "weather": 0.041483239793616344,
+          "wind": 0.00025922523215784685,
+          "fire_history": -0.02174735069310707,
+          "road": 1.0069956006160278e-06,
+          "terrain": -0.02097937484054002,
+          "settlement": 1.007001576764136e-06,
+          "fuel": 0.0009822465106955128
+        },
+        "delta_vs_overall": {
+          "weather": 0.02180051629180052,
+          "wind": 0.000830501346778003,
+          "fire_history": -0.026277776821642673,
+          "road": 2.7014658769836625e-08,
+          "terrain": 0.002750030914573598,
+          "settlement": 2.7014945695611216e-08,
+          "fuel": 0.000896674238886043
+        }
+      },
+      "gate_only": {
+        "n": 116388,
+        "positives": 195,
+        "mean": {
+          "weather": 0.30397618626271683,
+          "wind": 0.020806545547583252,
+          "fire_history": 0.5111759452529314,
+          "road": 1.0129043997819955e-06,
+          "terrain": 0.14616468716812692,
+          "settlement": 1.0129113842957232e-06,
+          "fuel": 0.01787460995285751
+        },
+        "complement_mean": {
+          "weather": 0.2787760045957024,
+          "wind": 0.0195706901082328,
+          "fire_history": 0.5438829817851119,
+          "road": 9.742456827418211e-07,
+          "terrain": 0.1411985288147389,
+          "settlement": 9.742522151663362e-07,
+          "fuel": 0.016569846198316123
+        },
+        "delta_vs_complement": {
+          "weather": 0.025200181667014432,
+          "wind": 0.0012358554393504528,
+          "fire_history": -0.032707036532180433,
+          "road": 3.865871704017436e-08,
+          "terrain": 0.004966158353388012,
+          "settlement": 3.865916912938699e-08,
+          "fuel": 0.0013047637545413882
+        },
+        "delta_vs_prior": {
+          "weather": 0.036455339833533995,
+          "wind": 0.0010434522191124368,
+          "fire_history": -0.020179569741972325,
+          "road": 1.0129043997819955e-06,
+          "terrain": -0.01818404156592504,
+          "settlement": 1.0129113842957232e-06,
+          "fuel": 0.0008627934394668836
+        },
+        "delta_vs_overall": {
+          "weather": 0.018905085225450702,
+          "wind": 0.0009271342848230016,
+          "fire_history": -0.024536700619192664,
+          "road": 2.900162982982435e-08,
+          "terrain": 0.003725594051441905,
+          "settlement": 2.9001968985518176e-08,
+          "fuel": 0.00097882905387826
+        }
+      }
+    },
+    "burned_recent": {
+      "full": {
+        "n": 11441,
+        "positives": 601,
+        "mean": {
+          "weather": 0.24096342088504868,
+          "wind": 0.018773526616659007,
+          "fire_history": 0.5220447565542198,
+          "road": 9.642089199782452e-07,
+          "terrain": 0.2046453151648775,
+          "settlement": 9.642193192939303e-07,
+          "fuel": 0.013571052350955811
+        },
+        "complement_mean": {
+          "weather": 0.28836761903631025,
+          "wind": 0.01920234725766469,
+          "fire_history": 0.5362343789820251,
+          "road": 9.803779865859494e-07,
+          "terrain": 0.13900753321488135,
+          "settlement": 9.803835572364348e-07,
+          "fuel": 0.017186160747574848
+        },
+        "delta_vs_complement": {
+          "weather": -0.04740419815126157,
+          "wind": -0.00042882064100568246,
+          "fire_history": -0.014189622427805304,
+          "road": -1.6169066607704177e-08,
+          "terrain": 0.06563778194999614,
+          "settlement": -1.616423794250449e-08,
+          "fuel": -0.0036151083966190368
+        },
+        "delta_vs_prior": {
+          "weather": -0.02655742554413415,
+          "wind": -0.0009895667118118082,
+          "fire_history": -0.009310758440683964,
+          "road": 9.642089199782452e-07,
+          "terrain": 0.04029658643082554,
+          "settlement": 9.642193192939303e-07,
+          "fuel": -0.0034407641624348163
+        },
+        "delta_vs_overall": {
+          "weather": -0.046240149045949974,
+          "wind": -0.000418290597191652,
+          "fire_history": -0.013841184569219567,
+          "road": -1.577202186794594e-08,
+          "terrain": 0.06402599218593916,
+          "settlement": -1.5767311774594506e-08,
+          "fuel": -0.003526336434244286
+        }
+      },
+      "gate_only": {
+        "n": 11441,
+        "positives": 601,
+        "mean": {
+          "weather": 0.25032996142502717,
+          "wind": 0.020398866862718298,
+          "fire_history": 0.5178076826751837,
+          "road": 9.673129140888763e-07,
+          "terrain": 0.19867595649401323,
+          "settlement": 9.673237211023906e-07,
+          "fuel": 0.012785597906422247
+        },
+        "complement_mean": {
+          "weather": 0.2859456741802494,
+          "wind": 0.019866334492056516,
+          "fire_history": 0.5361633852581353,
+          "road": 9.84320402837734e-07,
+          "terrain": 0.1410233868127356,
+          "settlement": 9.843269434302896e-07,
+          "fuel": 0.01699925060947691
+        },
+        "delta_vs_complement": {
+          "weather": -0.03561571275522224,
+          "wind": 0.0005325323706617813,
+          "fire_history": -0.018355702582951605,
+          "road": -1.7007488748857658e-08,
+          "terrain": 0.05765256968127763,
+          "settlement": -1.7003222327898995e-08,
+          "fuel": -0.004213652703054663
+        },
+        "delta_vs_prior": {
+          "weather": -0.017190885004155665,
+          "wind": 0.0006357735342474823,
+          "fire_history": -0.01354783231972001,
+          "road": 9.673129140888763e-07,
+          "terrain": 0.034327227759961276,
+          "settlement": 9.673237211023906e-07,
+          "fuel": -0.00422621860696838
+        },
+        "delta_vs_overall": {
+          "weather": -0.03474113961223896,
+          "wind": 0.000519455599958047,
+          "fire_history": -0.01790496319694035,
+          "road": -1.6589855863294837e-08,
+          "terrain": 0.05623686337732822,
+          "settlement": -1.6585694207814414e-08,
+          "fuel": -0.004110182992557004
+        }
+      }
+    },
+    "fire_season": {
+      "full": {
+        "n": 194769,
+        "positives": 862,
+        "mean": {
+          "weather": 0.288286343693832,
+          "wind": 0.019370661972397944,
+          "fire_history": 0.5358762869185684,
+          "road": 9.767705300973696e-07,
+          "terrain": 0.1396789743640824,
+          "settlement": 9.767765703290128e-07,
+          "fuel": 0.016785779504018897
+        },
+        "complement_mean": {
+          "weather": 0.28642580286192115,
+          "wind": 0.019063351260527956,
+          "fire_history": 0.5358928758339804,
+          "road": 9.822870122573161e-07,
+          "terrain": 0.14129478466003206,
+          "settlement": 9.822924493462024e-07,
+          "fuel": 0.017321220804076734
+        },
+        "delta_vs_complement": {
+          "weather": 0.0018605408319108396,
+          "wind": 0.0003073107118699882,
+          "fire_history": -1.658891541200802e-05,
+          "road": -5.516482159946564e-09,
+          "terrain": -0.0016158102959496767,
+          "settlement": -5.515879017189573e-09,
+          "fuel": -0.0005354413000578373
+        },
+        "delta_vs_prior": {
+          "weather": 0.020765497264649158,
+          "wind": -0.0003924313560728712,
+          "fire_history": 0.004520771923664624,
+          "road": 9.767705300973696e-07,
+          "terrain": -0.02466975436996957,
+          "settlement": 9.767765703290128e-07,
+          "fuel": -0.00022603700937173093
+        },
+        "delta_vs_overall": {
+          "weather": 0.0010827737628333334,
+          "wind": 0.00017884475854728493,
+          "fire_history": -9.654204870979122e-06,
+          "road": -3.2104117488215902e-09,
+          "terrain": -0.0009403486148559514,
+          "settlement": -3.2100607395119543e-09,
+          "fuel": -0.00031160928118120074
+        }
+      },
+      "gate_only": {
+        "n": 194769,
+        "positives": 862,
+        "mean": {
+          "weather": 0.2868359550109816,
+          "wind": 0.020166071603285884,
+          "fire_history": 0.5355450004328631,
+          "road": 9.8080835947768e-07,
+          "terrain": 0.140909476276013,
+          "settlement": 9.808153239752693e-07,
+          "fuel": 0.01654153505317289
+        },
+        "complement_mean": {
+          "weather": 0.2838033890279775,
+          "wind": 0.01967350031393198,
+          "fire_history": 0.5358330672439876,
+          "road": 9.861255155042701e-07,
+          "terrain": 0.1435378319740692,
+          "settlement": 9.861319316212155e-07,
+          "fuel": 0.017150239182586638
+        },
+        "delta_vs_complement": {
+          "weather": 0.003032565983004054,
+          "wind": 0.0004925712893539026,
+          "fire_history": -0.00028806681112447663,
+          "road": -5.317156026590221e-09,
+          "terrain": -0.002628355698056195,
+          "settlement": -5.316607645946238e-09,
+          "fuel": -0.0006087041294137487
+        },
+        "delta_vs_prior": {
+          "weather": 0.019315108581798746,
+          "wind": 0.0004029782748150683,
+          "fire_history": 0.004189485437959384,
+          "road": 9.8080835947768e-07,
+          "terrain": -0.02343925245803896,
+          "settlement": 9.808153239752693e-07,
+          "fuel": -0.0004702814602177384
+        },
+        "delta_vs_overall": {
+          "weather": 0.0017648539737154523,
+          "wind": 0.0002866603405256331,
+          "fire_history": -0.000167645439260955,
+          "road": -3.0944104744912004e-09,
+          "terrain": -0.0015296168406720156,
+          "settlement": -3.0940913349357536e-09,
+          "fuel": -0.000354245845806362
+        }
+      }
+    },
+    "cold_start": {
+      "full": {
+        "n": 350132,
+        "positives": 223,
+        "mean": {
+          "weather": 0.2890875190926826,
+          "wind": 0.01922980719271985,
+          "fire_history": 0.535477303091201,
+          "road": 9.809829881293618e-07,
+          "terrain": 0.13900463791979129,
+          "settlement": 9.8098856925065e-07,
+          "fuel": 0.01719877073204786
+        },
+        "complement_mean": {
+          "weather": 0.28150658680800683,
+          "wind": 0.019076937113653488,
+          "fire_history": 0.5371216453666439,
+          "road": 9.769507959803774e-07,
+          "terrain": 0.14550206276724845,
+          "settlement": 9.769568120957318e-07,
+          "fuel": 0.01679081403683932
+        },
+        "delta_vs_complement": {
+          "weather": 0.007580932284675768,
+          "wind": 0.0001528700790663605,
+          "fire_history": -0.001644342275442856,
+          "road": 4.032192148984388e-09,
+          "terrain": -0.006497424847457162,
+          "settlement": 4.031757154918076e-09,
+          "fuel": 0.00040795669520853756
+        },
+        "delta_vs_prior": {
+          "weather": 0.021566672663499764,
+          "wind": -0.0005332861357509669,
+          "fire_history": 0.004121788096297263,
+          "road": 9.809829881293618e-07,
+          "terrain": -0.025344090814260672,
+          "settlement": 9.8098856925065e-07,
+          "fuel": 0.0001869542186572308
+        },
+        "delta_vs_overall": {
+          "weather": 0.0018839491616839399,
+          "wind": 3.7989978869189256e-05,
+          "fire_history": -0.00040863803223833983,
+          "road": 1.0020462831706112e-09,
+          "terrain": -0.001614685059147053,
+          "settlement": 1.001938182125118e-09,
+          "fuel": 0.000101381946847761
+        }
+      },
+      "gate_only": {
+        "n": 350132,
+        "positives": 223,
+        "mean": {
+          "weather": 0.2865830367327579,
+          "wind": 0.01989862158622269,
+          "fire_history": 0.5354864947658903,
+          "road": 9.84943173459754e-07,
+          "terrain": 0.14101766599214882,
+          "settlement": 9.849497251390675e-07,
+          "fuel": 0.017012211030081634
+        },
+        "complement_mean": {
+          "weather": 0.28049907100829924,
+          "wind": 0.01982132005160733,
+          "fire_history": 0.536396517317099,
+          "road": 9.807566334510653e-07,
+          "terrain": 0.14673742902921422,
+          "settlement": 9.807635620896154e-07,
+          "fuel": 0.01654370107358464
+        },
+        "delta_vs_complement": {
+          "weather": 0.006083965724458684,
+          "wind": 7.730153461536077e-05,
+          "fire_history": -0.0009100225512087556,
+          "road": 4.186540008688634e-09,
+          "terrain": -0.005719763037065395,
+          "settlement": 4.186163049452104e-09,
+          "fuel": 0.0004685099564969951
+        },
+        "delta_vs_prior": {
+          "weather": 0.01906219030357509,
+          "wind": 0.00013552825775187474,
+          "fire_history": 0.0041309797709865315,
+          "road": 9.84943173459754e-07,
+          "terrain": -0.023331062741903136,
+          "settlement": 9.849497251390675e-07,
+          "fuel": 3.945166910067355e-07
+        },
+        "delta_vs_overall": {
+          "weather": 0.001511935695491795,
+          "wind": 1.9210323462439532e-05,
+          "fire_history": -0.0002261511062338073,
+          "road": 1.0404035075827938e-09,
+          "terrain": -0.0014214271245361898,
+          "settlement": 1.0403098288624732e-09,
+          "fuel": 0.00011643013110238312
+        }
+      }
+    }
+  },
+  "persistence_diagnostics_2024_test": {
+    "base_share_burned_recent": 0.024555823127674827,
+    "positive_share_burned_recent": 0.6655592469545958,
+    "n_positives_burned_recent": 601,
+    "n_positives_not_burned_recent": 302,
+    "n_burned_recent_rows": 11441,
+    "positive_rate_burned_recent": 0.0525303732191242,
+    "positive_rate_not_burned_recent": 0.0006645000737111009,
+    "top10pct_p_bridge_full": {
+      "n": 46592,
+      "positives": 838,
+      "base_rate": 0.017985920329670328,
+      "mean_p_fixed": 0.04437852465883592,
+      "mean_p_bridge_full": 0.046399587770481344,
+      "burned_recent_share": 0.18670587225274726,
+      "days_since_fire_le_2_share": 0.034018715659340656,
+      "fh_cell_fire_30d_gt0_share": 0.18670587225274726,
+      "median_days_since_fire": 715.5,
+      "threshold_p": 0.002621902260352856
+    },
+    "top10pct_p_fixed": {
+      "n": 46592,
+      "positives": 837,
+      "base_rate": 0.017964457417582416,
+      "mean_p_fixed": 0.044408759575236295,
+      "mean_p_bridge_full": 0.04636178111086522,
+      "burned_recent_share": 0.1893028846153846,
+      "days_since_fire_le_2_share": 0.03404017857142857,
+      "fh_cell_fire_30d_gt0_share": 0.1893028846153846,
+      "median_days_since_fire": 679.0
+    },
+    "top10pct_p_new_ignition_heur": {
+      "n": 46592,
+      "positives": 802,
+      "base_rate": 0.017213255494505496,
+      "mean_p_fixed": 0.0438620880138176,
+      "mean_p_bridge_full": 0.04590984175291605,
+      "burned_recent_share": 0.11053399725274725,
+      "days_since_fire_le_2_share": 0.03210851648351648,
+      "fh_cell_fire_30d_gt0_share": 0.11053399725274725,
+      "median_days_since_fire": 1106.0
+    },
+    "top10_per_day_p_bridge_full": {
+      "n": 3660,
+      "positives": 255,
+      "base_rate": 0.06967213114754098,
+      "mean_p_fixed": 0.11047973598643317,
+      "mean_p_bridge_full": 0.1145519496480342,
+      "burned_recent_share": 0.4644808743169399,
+      "days_since_fire_le_2_share": 0.19781420765027322,
+      "fh_cell_fire_30d_gt0_share": 0.4644808743169399,
+      "median_days_since_fire": 60.0,
+      "n_days": 366,
+      "fire_days_only": {
+        "n": 1000,
+        "positives": 255,
+        "base_rate": 0.255,
+        "mean_p_fixed": 0.3135999508144263,
+        "mean_p_bridge_full": 0.3249473552055487,
+        "burned_recent_share": 0.712,
+        "days_since_fire_le_2_share": 0.485,
+        "fh_cell_fire_30d_gt0_share": 0.712,
+        "median_days_since_fire": 3.0,
+        "n_days": 100
+      }
+    },
+    "share_of_total_p_bridge_mass_on_burned_rows": 0.538652973855952,
+    "share_of_total_p_fixed_mass_on_burned_rows": 0.5463285562108812,
+    "top10_2024_09_12_by_p_bridge_full": [
+      {
+        "h3_cell": "86a85baf7ffffff",
+        "p_fixed": 0.9252158524169494,
+        "p_bridge_full": 0.9286492515402074,
+        "label": 1,
+        "burned_recent": 1,
+        "fh_days_since_fire": 2.0,
+        "fh_cell_fire_30d": 24.0
+      },
+      {
+        "h3_cell": "86a8594c7ffffff",
+        "p_fixed": 0.890003645857592,
+        "p_bridge_full": 0.9013250130611327,
+        "label": 1,
+        "burned_recent": 1,
+        "fh_days_since_fire": 1.0,
+        "fh_cell_fire_30d": 11.0
+      },
+      {
+        "h3_cell": "86a85bb2fffffff",
+        "p_fixed": 0.8823366230511492,
+        "p_bridge_full": 0.890219632818354,
+        "label": 0,
+        "burned_recent": 1,
+        "fh_days_since_fire": 1.0,
+        "fh_cell_fire_30d": 32.0
+      },
+      {
+        "h3_cell": "86a8594d7ffffff",
+        "p_fixed": 0.8553190404304458,
+        "p_bridge_full": 0.8687471101388328,
+        "label": 1,
+        "burned_recent": 1,
+        "fh_days_since_fire": 2.0,
+        "fh_cell_fire_30d": 26.0
+      },
+      {
+        "h3_cell": "86a85b56fffffff",
+        "p_fixed": 0.814592066850342,
+        "p_bridge_full": 0.8665179004588907,
+        "label": 1,
+        "burned_recent": 1,
+        "fh_days_since_fire": 1.0,
+        "fh_cell_fire_30d": 12.0
+      },
+      {
+        "h3_cell": "86a859d0fffffff",
+        "p_fixed": 0.8600362046423372,
+        "p_bridge_full": 0.8662783171937656,
+        "label": 1,
+        "burned_recent": 1,
+        "fh_days_since_fire": 1.0,
+        "fh_cell_fire_30d": 15.0
+      },
+      {
+        "h3_cell": "86a85868fffffff",
+        "p_fixed": 0.8614544563613132,
+        "p_bridge_full": 0.8612156932466339,
+        "label": 1,
+        "burned_recent": 1,
+        "fh_days_since_fire": 1.0,
+        "fh_cell_fire_30d": 25.0
+      },
+      {
+        "h3_cell": "86a85b19fffffff",
+        "p_fixed": 0.8014447500433002,
+        "p_bridge_full": 0.8494156804284223,
+        "label": 0,
+        "burned_recent": 1,
+        "fh_days_since_fire": 1.0,
+        "fh_cell_fire_30d": 8.0
+      },
+      {
+        "h3_cell": "86a85bb1fffffff",
+        "p_fixed": 0.866609333386029,
+        "p_bridge_full": 0.8487963262289054,
+        "label": 0,
+        "burned_recent": 1,
+        "fh_days_since_fire": 1.0,
+        "fh_cell_fire_30d": 2.0
+      },
+      {
+        "h3_cell": "86a85bb17ffffff",
+        "p_fixed": 0.8365710958176261,
+        "p_bridge_full": 0.8467351582212207,
+        "label": 1,
+        "burned_recent": 1,
+        "fh_days_since_fire": 2.0,
+        "fh_cell_fire_30d": 1.0
+      }
+    ],
+    "notes": [
+      "The target is AQUA_M-T active-fire detection, which includes ongoing/persistence detections on recently burned cells.",
+      "High p_bridge_full on recently burned cells is therefore legitimate persistence, not evidence of reburn.",
+      "p_new_ignition_heur is a burn-scar-suppressed VIEW for the demo, not a validated new-ignition model."
+    ]
+  },
+  "new_ignition_heuristic_diagnostic": {
+    "formula": "p_new_ignition_heur = p_bridge_full * (1 - 0.9 * burned_recent); burned_recent = 1 if fh_days_since_fire <= 30 else 0",
+    "suppression": 0.9,
+    "burned_recent_definition": "fh_days_since_fire <= 30 (same flag as the gate driver; also exposed as burn_scar_30d)",
+    "rows_suppressed": 11441,
+    "rows_not_suppressed": 454477,
+    "positives_suppressed": 601,
+    "positives_not_suppressed": 302,
+    "share_of_2024_positives_suppressed": 0.6655592469545958,
+    "top10pct_p_new_ignition_burned_share": 0.11053399725274725,
+    "metrics_active_fire_label_all_rows": {
+      "fixed_meta": {
+        "n": 465918,
+        "positives": 903,
+        "base_rate": 0.0019381092810322846,
+        "roc_auc": 0.9649228143237711,
+        "pr_auc": 0.22177165458763798,
+        "brier": 0.0021533829459978128,
+        "log_loss": 0.009082971540712774,
+        "top10_precision": 0.0179648429954283,
+        "top10_recall": 0.9269102990033222,
+        "top10_lift": 9.269262147003282
+      },
+      "bridge_full": {
+        "n": 465918,
+        "positives": 903,
+        "base_rate": 0.0019381092810322846,
+        "roc_auc": 0.9648122450092078,
+        "pr_auc": 0.22313150833147719,
+        "brier": 0.0022224194768709626,
+        "log_loss": 0.009273956336347235,
+        "top10_precision": 0.017986306368182697,
+        "top10_recall": 0.9280177187153932,
+        "top10_lift": 9.280336534275687
+      },
+      "p_new_ignition_heur": {
+        "n": 465918,
+        "positives": 903,
+        "base_rate": 0.0019381092810322846,
+        "roc_auc": 0.953249965418065,
+        "pr_auc": 0.07788872067304989,
+        "brier": 0.002071770390064252,
+        "log_loss": 0.00958519210592169,
+        "top10_precision": 0.01721362494902449,
+        "top10_recall": 0.8881506090808416,
+        "top10_lift": 8.881658592469096
+      }
+    },
+    "unburned_cell_subset": {
+      "description": "Rows with burned_recent==0 only; target is still AQUA_M-T active-fire detection (a proxy for new fire on unburned cells, NOT a validated new-ignition label). On these rows p_new_ignition_heur == p_bridge_full.",
+      "n": 454477,
+      "positives": 302,
+      "base_rate": 0.0006645000737111009,
+      "models": {
+        "fixed_meta": {
+          "n": 454477,
+          "positives": 302,
+          "base_rate": 0.0006645000737111009,
+          "roc_auc": 0.914409709476137,
+          "pr_auc": 0.05949049838876166,
+          "brier": 0.0008627395168921321,
+          "log_loss": 0.0047945488499022025,
+          "top10_precision": 0.005324883930732501,
+          "top10_recall": 0.8013245033112583,
+          "top10_lift": 8.013368457574554
+        },
+        "fixed_meta_plus_interactions": {
+          "n": 454477,
+          "positives": 302,
+          "base_rate": 0.0006645000737111009,
+          "roc_auc": 0.9144196321326384,
+          "pr_auc": 0.05941833190189967,
+          "brier": 0.0008633570614088061,
+          "log_loss": 0.004796516563914763,
+          "top10_precision": 0.005324883930732501,
+          "top10_recall": 0.8013245033112583,
+          "top10_lift": 8.013368457574554
+        },
+        "pooled_logistic": {
+          "n": 454477,
+          "positives": 302,
+          "base_rate": 0.0006645000737111009,
+          "roc_auc": 0.9158545824118178,
+          "pr_auc": 0.06373181883609412,
+          "brier": 0.0007906570400482101,
+          "log_loss": 0.004462698481156331,
+          "top10_precision": 0.0053468875833388345,
+          "top10_recall": 0.804635761589404,
+          "top10_lift": 8.046481550374448
+        },
+        "bridge_gate_only": {
+          "n": 454477,
+          "positives": 302,
+          "base_rate": 0.0006645000737111009,
+          "roc_auc": 0.9142912791806117,
+          "pr_auc": 0.06089339113952598,
+          "brier": 0.0009019078121653951,
+          "log_loss": 0.004906711434040994,
+          "top10_precision": 0.005302880278126169,
+          "top10_recall": 0.7980132450331126,
+          "top10_lift": 7.980255364774659
+        },
+        "bridge_full": {
+          "n": 454477,
+          "positives": 302,
+          "base_rate": 0.0006645000737111009,
+          "roc_auc": 0.9141713397080873,
+          "pr_auc": 0.06075603990635383,
+          "brier": 0.0009044096122093178,
+          "log_loss": 0.004919797908027893,
+          "top10_precision": 0.005324883930732501,
+          "top10_recall": 0.8013245033112583,
+          "top10_lift": 8.013368457574554
+        }
+      },
+      "p_new_ignition_heur": {
+        "n": 454477,
+        "positives": 302,
+        "base_rate": 0.0006645000737111009,
+        "roc_auc": 0.9141713397080873,
+        "pr_auc": 0.06075603990635383,
+        "brier": 0.0009044096122093178,
+        "log_loss": 0.004919797908027893,
+        "top10_precision": 0.005324883930732501,
+        "top10_recall": 0.8013245033112583,
+        "top10_lift": 8.013368457574554
+      }
+    },
+    "notes": [
+      "Heuristic only; NOT used in fitting, selection or the primary metrics.",
+      "Target is active-fire detection and includes continuation/persistence; suppressing recent burns removes 601/903 (66.6%) of 2024 positives by construction.",
+      "The unburned-cell subset is a proxy diagnostic, not a new-ignition ground truth; no new-ignition labels exist in the open INPE files."
+    ]
+  },
+  "api_verification": {
+    "checked_rows": 465918,
+    "columns": [
+      "p_fixed",
+      "p_bridge_gate",
+      "p_bridge_full",
+      "p_pooled_bridge",
+      "g_weather",
+      "g_wind",
+      "g_fire_history",
+      "g_road",
+      "g_terrain",
+      "g_settlement",
+      "g_fuel",
+      "cross_contrib",
+      "p_new_ignition_heur",
+      "p_new_ignition_fixed_heur"
+    ],
+    "max_abs_diff": {
+      "p_fixed": 4.440892098500626e-16,
+      "p_bridge_gate": 1.1102230246251565e-16,
+      "p_bridge_full": 2.220446049250313e-16,
+      "p_pooled_bridge": 1.2212453270876722e-15,
+      "g_weather": 0.0,
+      "g_wind": 0.0,
+      "g_fire_history": 0.0,
+      "g_road": 0.0,
+      "g_terrain": 0.0,
+      "g_settlement": 0.0,
+      "g_fuel": 0.0,
+      "cross_contrib": 0.0,
+      "p_new_ignition_heur": 1.1102230246251565e-16,
+      "p_new_ignition_fixed_heur": 3.885780586188048e-16
+    },
+    "allclose_at_1e-9": true,
+    "note": "artifacts/bridge_predictions.parquet columns are reproduced exactly by src/h3wildfire/bridge.py::predict_bridge loading artifacts/bridge/bridge_model.json."
+  },
+  "whatif_effects_2024_sample": {
+    "dry_windy": {
+      "n_rows": 20000,
+      "mean_abs_delta_g_l1": 0.07517663981885281,
+      "mean_abs_delta_g_by_expert": {
+        "weather": 0.03646470554784219,
+        "wind": 0.0009873046148953432,
+        "fire_history": 0.02164056865499746,
+        "road": 1.1370730328733415e-08,
+        "terrain": 0.014985768177580659,
+        "settlement": 1.13696071237866e-08,
+        "fuel": 0.0010982700831997205
+      },
+      "max_abs_delta_g_by_expert": {
+        "weather": 0.1162743086397433,
+        "wind": 0.002002854852617926,
+        "fire_history": 0.08339559169733202,
+        "road": 9.040812382863671e-08,
+        "terrain": 0.04082463650784965,
+        "settlement": 9.040647082518445e-08,
+        "fuel": 0.003291080218892956
+      },
+      "mean_delta_p": {
+        "p_bridge_full": 0.00041864342290004545,
+        "p_bridge_gate": -6.098817913324378e-05,
+        "p_pooled_bridge": 0.0005999451054496407,
+        "p_new_ignition_heur": 0.00040577887511796505,
+        "p_fixed": 0.0
+      },
+      "mean_abs_delta_p": {
+        "p_bridge_full": 0.0009424044902408006,
+        "p_bridge_gate": 0.0004559413000035364,
+        "p_pooled_bridge": 0.0009469459475942899,
+        "p_new_ignition_heur": 0.0006743824757372167,
+        "p_fixed": 0.0
+      },
+      "max_abs_delta_p": {
+        "p_bridge_full": 0.7462758007772459,
+        "p_bridge_gate": 0.08796472503519476,
+        "p_pooled_bridge": 0.8916902036157752,
+        "p_new_ignition_heur": 0.7462758007772459,
+        "p_fixed": 0.0
+      },
+      "mean_abs_delta_p_high_risk_base_gt_1e-4": {
+        "p_bridge_full": 0.0011862284160486045,
+        "p_bridge_gate": 0.000574905608417849,
+        "p_pooled_bridge": 0.0011902713604656375,
+        "p_new_ignition_heur": 0.0008480089517245664,
+        "p_fixed": 0.0
+      },
+      "share_rows_any_g_move_gt_0.005": 1.0
+    },
+    "post_rain": {
+      "n_rows": 20000,
+      "mean_abs_delta_g_l1": 0.039956627303114195,
+      "mean_abs_delta_g_by_expert": {
+        "weather": 0.01434031754931719,
+        "wind": 0.0006736801396955985,
+        "fire_history": 0.014208584120709758,
+        "road": 8.601933909575704e-09,
+        "terrain": 0.009986330344896047,
+        "settlement": 8.601290765845155e-09,
+        "fuel": 0.0007476979452709186
+      },
+      "max_abs_delta_g_by_expert": {
+        "weather": 0.05487851877239369,
+        "wind": 0.0017756799065385895,
+        "fire_history": 0.06699600687750512,
+        "road": 3.001977620968394e-08,
+        "terrain": 0.024097815084596214,
+        "settlement": 3.0018485474803005e-08,
+        "fuel": 0.0017496203298659092
+      },
+      "mean_delta_p": {
+        "p_bridge_full": -7.053218186969951e-05,
+        "p_bridge_gate": 3.661403700852536e-05,
+        "p_pooled_bridge": -0.00012597362299936128,
+        "p_new_ignition_heur": -6.437766652982077e-05,
+        "p_fixed": 0.0
+      },
+      "mean_abs_delta_p": {
+        "p_bridge_full": 0.0003297992881864007,
+        "p_bridge_gate": 0.00018705749931425365,
+        "p_pooled_bridge": 0.0003214789704195335,
+        "p_new_ignition_heur": 0.0002075325144025915,
+        "p_fixed": 0.0
+      },
+      "max_abs_delta_p": {
+        "p_bridge_full": 0.19736790174982666,
+        "p_bridge_gate": 0.04042482541290637,
+        "p_pooled_bridge": 0.20849266634170086,
+        "p_new_ignition_heur": 0.07039701527322229,
+        "p_fixed": 0.0
+      },
+      "mean_abs_delta_p_high_risk_base_gt_1e-4": {
+        "p_bridge_full": 0.0004147390901091266,
+        "p_bridge_gate": 0.00023574914529135273,
+        "p_pooled_bridge": 0.000403886097461436,
+        "p_new_ignition_heur": 0.0002604495150144087,
+        "p_fixed": 0.0
+      },
+      "share_rows_any_g_move_gt_0.005": 0.9991
+    },
+    "near_city": {
+      "n_rows": 20000,
+      "mean_abs_delta_g_l1": 0.05618906318361069,
+      "mean_abs_delta_g_by_expert": {
+        "weather": 0.0255948341690831,
+        "wind": 0.0008213417767507319,
+        "fire_history": 0.027994999932669202,
+        "road": 2.498657811465893e-08,
+        "terrain": 0.0009445578190981706,
+        "settlement": 2.4987095230769972e-08,
+        "fuel": 0.0008332795123361391
+      },
+      "max_abs_delta_g_by_expert": {
+        "weather": 0.04654417440328884,
+        "wind": 0.003925497871405687,
+        "fire_history": 0.06994763809300097,
+        "road": 6.10979513840617e-08,
+        "terrain": 0.024116510058407842,
+        "settlement": 6.109744381006936e-08,
+        "fuel": 0.0026335033967520537
+      },
+      "mean_delta_p": {
+        "p_bridge_full": -6.880389626285996e-05,
+        "p_bridge_gate": -7.746971116577591e-05,
+        "p_pooled_bridge": -6.983750525087905e-06,
+        "p_new_ignition_heur": 6.406492312120353e-05,
+        "p_fixed": 0.0
+      },
+      "mean_abs_delta_p": {
+        "p_bridge_full": 0.00039422880735581197,
+        "p_bridge_gate": 0.0003874049910196605,
+        "p_pooled_bridge": 1.1477764098313263e-05,
+        "p_new_ignition_heur": 0.000236227569094973,
+        "p_fixed": 0.0
+      },
+      "max_abs_delta_p": {
+        "p_bridge_full": 0.05514216503555297,
+        "p_bridge_gate": 0.054676194568600345,
+        "p_pooled_bridge": 0.009749184743605588,
+        "p_new_ignition_heur": 0.034683652528587794,
+        "p_fixed": 0.0
+      },
+      "mean_abs_delta_p_high_risk_base_gt_1e-4": {
+        "p_bridge_full": 0.0004969124912487184,
+        "p_bridge_gate": 0.0004883099629719515,
+        "p_pooled_bridge": 1.4387989565207049e-05,
+        "p_new_ignition_heur": 0.0002975292642175631,
+        "p_fixed": 0.0
+      },
+      "share_rows_any_g_move_gt_0.005": 0.99845
+    },
+    "recently_burned": {
+      "n_rows": 20000,
+      "mean_abs_delta_g_l1": 0.13224078187317742,
+      "mean_abs_delta_g_by_expert": {
+        "weather": 0.0425075660320138,
+        "wind": 0.00039197132486033635,
+        "fire_history": 0.019865998001408258,
+        "road": 1.0619734339646543e-08,
+        "terrain": 0.06612036314986851,
+        "settlement": 1.061532606077683e-08,
+        "fuel": 0.0033548621299660836
+      },
+      "max_abs_delta_g_by_expert": {
+        "weather": 0.06541836729765826,
+        "wind": 0.0010858013077638395,
+        "fire_history": 0.02882303206699699,
+        "road": 3.7063423160093904e-08,
+        "terrain": 0.09172139701529053,
+        "settlement": 3.7057757419523354e-08,
+        "fuel": 0.005318853777201628
+      },
+      "mean_delta_p": {
+        "p_bridge_full": -4.743057855826864e-05,
+        "p_bridge_gate": 1.401165887352576e-05,
+        "p_pooled_bridge": -0.0001632141362158544,
+        "p_new_ignition_heur": -0.002123821013048337,
+        "p_fixed": 0.0
+      },
+      "mean_abs_delta_p": {
+        "p_bridge_full": 0.0001968680276269303,
+        "p_bridge_gate": 0.00018612310505245264,
+        "p_pooled_bridge": 0.0001632141362158544,
+        "p_new_ignition_heur": 0.002123821013048337,
+        "p_fixed": 0.0
+      },
+      "max_abs_delta_p": {
+        "p_bridge_full": 0.06200163012210602,
+        "p_bridge_gate": 0.04542186714312835,
+        "p_pooled_bridge": 0.0549126962390295,
+        "p_new_ignition_heur": 0.6658979121447681,
+        "p_fixed": 0.0
+      },
+      "mean_abs_delta_p_high_risk_base_gt_1e-4": {
+        "p_bridge_full": 0.00024779566867104636,
+        "p_bridge_gate": 0.00023422474911746912,
+        "p_pooled_bridge": 0.00020526772470351798,
+        "p_new_ignition_heur": 0.0026635610276087287,
+        "p_fixed": 0.0
+      },
+      "share_rows_any_g_move_gt_0.005": 0.9746
+    }
+  },
+  "whatif_examples": [
+    {
+      "key": "highest_p_bridge_full_2024_09_12",
+      "date": "2024-09-12",
+      "h3_cell": "86a85baf7ffffff",
+      "base": {
+        "p_fixed": 0.9252158524169494,
+        "p_bridge_full": 0.9286492515402074,
+        "p_pooled_bridge": 0.8723317456831263,
+        "p_new_ignition_heur": 0.09286492515402071,
+        "g": {
+          "weather": 0.24795000242728465,
+          "wind": 0.019011687799009257,
+          "fire_history": 0.5196854918244763,
+          "road": 9.676488967389587e-07,
+          "terrain": 0.1997873236280535,
+          "settlement": 9.67659767249944e-07,
+          "fuel": 0.013563559012512317
+        }
+      },
+      "presets": {
+        "dry_windy": {
+          "p_bridge_full": 0.9250785503225567,
+          "p_bridge_gate": 0.9256279334931972,
+          "p_pooled_bridge": 0.8783575419438188,
+          "p_new_ignition_heur": 0.09250785503225566,
+          "g": {
+            "weather": 0.2911962300102635,
+            "wind": 0.020263423904526952,
+            "fire_history": 0.4962720835293718,
+            "road": 9.706628937401468e-07,
+            "terrain": 0.1794301625449175,
+            "settlement": 9.706750888811943e-07,
+            "fuel": 0.012836158672937614
+          },
+          "delta_p_bridge_full": -0.0035707012176506847,
+          "delta_g": {
+            "weather": 0.04324622758297886,
+            "wind": 0.001251736105517695,
+            "fire_history": -0.02341340829510452,
+            "road": 3.0139970011880353e-09,
+            "terrain": -0.020357161083135983,
+            "settlement": 3.015321631250249e-09,
+            "fuel": -0.000727400339574703
+          },
+          "changed_columns": [
+            "wx_rh_mean",
+            "wx_dry_spell_days",
+            "wx_wind_speed_mean",
+            "wx_wind_gust_max"
+          ]
+        },
+        "post_rain": {
+          "p_bridge_full": 0.9300550184771053,
+          "p_bridge_gate": 0.9333541681945076,
+          "p_pooled_bridge": 0.8692243672552527,
+          "p_new_ignition_heur": 0.0930055018477105,
+          "g": {
+            "weather": 0.22793748570218814,
+            "wind": 0.018345816618531536,
+            "fire_history": 0.5298017863292194,
+            "road": 9.625093275544645e-07,
+            "terrain": 0.21002288526091892,
+            "settlement": 9.625195003642056e-07,
+            "fuel": 0.013890101060313981
+          },
+          "delta_p_bridge_full": 0.0014057669368978676,
+          "delta_g": {
+            "weather": -0.02001251672509652,
+            "wind": -0.0006658711804777215,
+            "fire_history": 0.01011629450474305,
+            "road": -5.139569184494182e-09,
+            "terrain": 0.01023556163286543,
+            "settlement": -5.1402668857384524e-09,
+            "fuel": 0.0003265420478016645
+          },
+          "changed_columns": [
+            "wx_rh_mean",
+            "wx_dry_spell_days",
+            "wx_wind_speed_mean",
+            "wx_wind_gust_max"
+          ]
+        },
+        "near_city": {
+          "p_bridge_full": 0.9231646069757777,
+          "p_bridge_gate": 0.9256281398854764,
+          "p_pooled_bridge": 0.8722621459945614,
+          "p_new_ignition_heur": 0.09231646069757775,
+          "g": {
+            "weather": 0.2700193561354254,
+            "wind": 0.01976455677850062,
+            "fire_history": 0.4958633167069314,
+            "road": 9.921378012828705e-07,
+            "terrain": 0.20014903786976043,
+            "settlement": 9.92149383565252e-07,
+            "fuel": 0.014201748222197285
+          },
+          "delta_p_bridge_full": -0.005484644564429653,
+          "delta_g": {
+            "weather": 0.022069353708140726,
+            "wind": 0.0007528689794913633,
+            "fire_history": -0.02382217511754492,
+            "road": 2.448890454391175e-08,
+            "terrain": 0.0003617142417069452,
+            "settlement": 2.4489616315307975e-08,
+            "fuel": 0.0006381892096849681
+          },
+          "changed_columns": [
+            "dist_nearest_builtup_m",
+            "dist_nearest_place_m",
+            "dist_nearest_road_m",
+            "road_density_km_per_km2"
+          ]
+        },
+        "recently_burned": {
+          "p_bridge_full": 0.9286492515402074,
+          "p_bridge_gate": 0.9311217588303872,
+          "p_pooled_bridge": 0.8723317456831267,
+          "p_new_ignition_heur": 0.09286492515402071,
+          "g": {
+            "weather": 0.24795000242728465,
+            "wind": 0.019011687799009257,
+            "fire_history": 0.5196854918244763,
+            "road": 9.676488967389587e-07,
+            "terrain": 0.1997873236280535,
+            "settlement": 9.67659767249944e-07,
+            "fuel": 0.013563559012512317
+          },
+          "delta_p_bridge_full": 0.0,
+          "delta_g": {
+            "weather": 0.0,
+            "wind": 0.0,
+            "fire_history": 0.0,
+            "road": 0.0,
+            "terrain": 0.0,
+            "settlement": 0.0,
+            "fuel": 0.0
+          },
+          "changed_columns": [
+            "fh_days_since_fire"
+          ]
+        }
+      }
+    },
+    {
+      "key": "highest_p_bridge_full_2024_09_12_non_burned",
+      "date": "2024-09-12",
+      "h3_cell": "86a8594f7ffffff",
+      "base": {
+        "p_fixed": 0.79471454028713,
+        "p_bridge_full": 0.8169686460140939,
+        "p_pooled_bridge": 0.7653100884271017,
+        "p_new_ignition_heur": 0.8169686460140939,
+        "g": {
+          "weather": 0.2674996773718156,
+          "wind": 0.018617969652189106,
+          "fire_history": 0.5625332159496998,
+          "road": 9.553727405650601e-07,
+          "terrain": 0.1349579718335214,
+          "settlement": 9.55378232889968e-07,
+          "fuel": 0.016389254441800644
+        }
+      },
+      "presets": {
+        "dry_windy": {
+          "p_bridge_full": 0.7755168043473292,
+          "p_bridge_gate": 0.8100321036754894,
+          "p_pooled_bridge": 0.7221486901497067,
+          "p_new_ignition_heur": 0.7755168043473292,
+          "g": {
+            "weather": 0.3076422748380305,
+            "wind": 0.019599368598569207,
+            "fire_history": 0.5357399885513489,
+            "road": 9.516227462518886e-07,
+            "terrain": 0.12153568371362851,
+            "settlement": 9.516293708309947e-07,
+            "fuel": 0.015480781046305743
+          },
+          "delta_p_bridge_full": -0.041451841666764744,
+          "delta_g": {
+            "weather": 0.0401425974662149,
+            "wind": 0.0009813989463801007,
+            "fire_history": -0.026793227398350994,
+            "road": -3.749994313171528e-09,
+            "terrain": -0.013422288119892892,
+            "settlement": -3.748862058973258e-09,
+            "fuel": -0.0009084733954949006
+          },
+          "changed_columns": [
+            "wx_rh_mean",
+            "wx_dry_spell_days",
+            "wx_wind_speed_mean",
+            "wx_wind_gust_max"
+          ]
+        },
+        "post_rain": {
+          "p_bridge_full": 0.8351199060512137,
+          "p_bridge_gate": 0.8233976602565807,
+          "p_pooled_bridge": 0.7850684818434938,
+          "p_new_ignition_heur": 0.8351199060512137,
+          "g": {
+            "weather": 0.24866869380829967,
+            "wind": 0.01808992070102159,
+            "fire_history": 0.57465137649226,
+            "road": 9.54302556859391e-07,
+            "terrain": 0.14177678914526745,
+            "settlement": 9.54307464501635e-07,
+            "fuel": 0.016811311243129807
+          },
+          "delta_p_bridge_full": 0.018151260037119754,
+          "delta_g": {
+            "weather": -0.01883098356351595,
+            "wind": -0.000528048951167516,
+            "fire_history": 0.012118160542560097,
+            "road": -1.0701837056691018e-09,
+            "terrain": 0.0068188173117460504,
+            "settlement": -1.0707683883329772e-09,
+            "fuel": 0.00042205680132916326
+          },
+          "changed_columns": [
+            "wx_rh_mean",
+            "wx_dry_spell_days",
+            "wx_wind_speed_mean",
+            "wx_wind_gust_max"
+          ]
+        },
+        "near_city": {
+          "p_bridge_full": 0.8110782046039601,
+          "p_bridge_gate": 0.8133519017425015,
+          "p_pooled_bridge": 0.7653100884271017,
+          "p_new_ignition_heur": 0.8110782046039601,
+          "g": {
+            "weather": 0.29104109671289646,
+            "wind": 0.019324627410847558,
+            "fire_history": 0.5375089815113584,
+            "road": 9.787853281085742e-07,
+            "terrain": 0.134983636352191,
+            "settlement": 9.78791403338354e-07,
+            "fuel": 0.017139700435975024
+          },
+          "delta_p_bridge_full": -0.00589044141013384,
+          "delta_g": {
+            "weather": 0.023541419341080838,
+            "wind": 0.0007066577586584515,
+            "fire_history": -0.025024234438341453,
+            "road": 2.3412587543514027e-08,
+            "terrain": 2.5664518669588077e-05,
+            "settlement": 2.3413170448385977e-08,
+            "fuel": 0.0007504459941743806
+          },
+          "changed_columns": [
+            "dist_nearest_builtup_m",
+            "dist_nearest_place_m",
+            "dist_nearest_road_m"
+          ]
+        },
+        "recently_burned": {
+          "p_bridge_full": 0.8101719363663681,
+          "p_bridge_gate": 0.8188340230071017,
+          "p_pooled_bridge": 0.7231742212182544,
+          "p_new_ignition_heur": 0.08101719363663679,
+          "g": {
+            "weather": 0.22688162409766743,
+            "wind": 0.018218271162747816,
+            "fire_history": 0.5409790471027313,
+            "road": 9.445631644636259e-07,
+            "terrain": 0.20081742882610254,
+            "settlement": 9.44573332883909e-07,
+            "fuel": 0.013101739674253756
+          },
+          "delta_p_bridge_full": -0.006796709647725829,
+          "delta_g": {
+            "weather": -0.04061805327414819,
+            "wind": -0.00039969848944129,
+            "fire_history": -0.02155416884696859,
+            "road": -1.080957610143418e-08,
+            "terrain": 0.06585945699258114,
+            "settlement": -1.080490000605899e-08,
+            "fuel": -0.0032875147675468872
+          },
+          "changed_columns": [
+            "fh_days_since_fire",
+            "fh_cell_fire_30d"
+          ]
+        }
+      }
+    },
+    {
+      "key": "highest_p_bridge_full_burned",
+      "date": "2024-09-13",
+      "h3_cell": "86a85baf7ffffff",
+      "base": {
+        "p_fixed": 0.9486798034189519,
+        "p_bridge_full": 0.9501183853602605,
+        "p_pooled_bridge": 0.91497454002957,
+        "p_new_ignition_heur": 0.09501183853602603,
+        "g": {
+          "weather": 0.24380322213371997,
+          "wind": 0.018878471105291898,
+          "fire_history": 0.5218234270381135,
+          "road": 9.667947661614198e-07,
+          "terrain": 0.20186112724904007,
+          "settlement": 9.668054967484354e-07,
+          "fuel": 0.01363181887357166
+        }
+      },
+      "presets": {
+        "dry_windy": {
+          "p_bridge_full": 0.9472191722117866,
+          "p_bridge_gate": 0.9478857563499786,
+          "p_pooled_bridge": 0.9188407215033763,
+          "p_new_ignition_heur": 0.09472191722117865,
+          "g": {
+            "weather": 0.2829977968545957,
+            "wind": 0.020044610197005455,
+            "fire_history": 0.5008537534766211,
+            "road": 9.70867187922083e-07,
+            "terrain": 0.18312589099055085,
+            "settlement": 9.708791500496699e-07,
+            "fuel": 0.012976006734888974
+          },
+          "delta_p_bridge_full": -0.002899213148473856,
+          "delta_g": {
+            "weather": 0.03919457472087573,
+            "wind": 0.001166139091713557,
+            "fire_history": -0.020969673561492375,
+            "road": 4.072421760663225e-09,
+            "terrain": -0.01873523625848922,
+            "settlement": 4.073653301234482e-09,
+            "fuel": -0.0006558121386826855
+          },
+          "changed_columns": [
+            "wx_rh_mean",
+            "wx_dry_spell_days",
+            "wx_wind_speed_mean",
+            "wx_wind_gust_max"
+          ]
+        },
+        "post_rain": {
+          "p_bridge_full": 0.9512460172196697,
+          "p_bridge_gate": 0.9534824990305627,
+          "p_pooled_bridge": 0.9129794175529026,
+          "p_new_ignition_heur": 0.09512460172196695,
+          "g": {
+            "weather": 0.22557898178406316,
+            "wind": 0.01826343316097343,
+            "fire_history": 0.5309588822394551,
+            "road": 9.617285791474386e-07,
+            "terrain": 0.211268701770264,
+            "settlement": 9.617386659179993e-07,
+            "fuel": 0.013928077577999342
+          },
+          "delta_p_bridge_full": 0.0011276318594092283,
+          "delta_g": {
+            "weather": -0.018224240349656806,
+            "wind": -0.000615037944318466,
+            "fire_history": 0.009135455201341625,
+            "road": -5.066187013981143e-09,
+            "terrain": 0.009407574521223927,
+            "settlement": -5.066830830436098e-09,
+            "fuel": 0.00029625870442768175
+          },
+          "changed_columns": [
+            "wx_rh_mean",
+            "wx_dry_spell_days",
+            "wx_wind_speed_mean",
+            "wx_wind_gust_max"
+          ]
+        },
+        "near_city": {
+          "p_bridge_full": 0.9447984294670758,
+          "p_bridge_gate": 0.9465574914881593,
+          "p_pooled_bridge": 0.9149532597103682,
+          "p_new_ignition_heur": 0.09447984294670755,
+          "g": {
+            "weather": 0.2656271063667968,
+            "wind": 0.01963520297859366,
+            "fire_history": 0.49813508428992553,
+            "road": 9.917236076187016e-07,
+            "terrain": 0.20232075715852657,
+            "settlement": 9.917350513764523e-07,
+            "fuel": 0.014279865747498423
+          },
+          "delta_p_bridge_full": -0.00531995589318468,
+          "delta_g": {
+            "weather": 0.02182388423307685,
+            "wind": 0.0007567318733017608,
+            "fire_history": -0.02368834274818793,
+            "road": 2.492884145728183e-08,
+            "terrain": 0.00045962990948650306,
+            "settlement": 2.492955462801693e-08,
+            "fuel": 0.0006480468739267636
+          },
+          "changed_columns": [
+            "dist_nearest_builtup_m",
+            "dist_nearest_place_m",
+            "dist_nearest_road_m",
+            "road_density_km_per_km2"
+          ]
+        },
+        "recently_burned": {
+          "p_bridge_full": 0.9501183853602605,
+          "p_bridge_gate": 0.9519001316270712,
+          "p_pooled_bridge": 0.9149745400295703,
+          "p_new_ignition_heur": 0.09501183853602603,
+          "g": {
+            "weather": 0.24380322213371997,
+            "wind": 0.018878471105291898,
+            "fire_history": 0.5218234270381135,
+            "road": 9.667947661614198e-07,
+            "terrain": 0.20186112724904007,
+            "settlement": 9.668054967484354e-07,
+            "fuel": 0.01363181887357166
+          },
+          "delta_p_bridge_full": 0.0,
+          "delta_g": {
+            "weather": 0.0,
+            "wind": 0.0,
+            "fire_history": 0.0,
+            "road": 0.0,
+            "terrain": 0.0,
+            "settlement": 0.0,
+            "fuel": 0.0
+          },
+          "changed_columns": [
+            "fh_days_since_fire"
+          ]
+        }
+      }
+    },
+    {
+      "key": "highest_p_bridge_full_cold_start",
+      "date": "2024-09-08",
+      "h3_cell": "86a8586d7ffffff",
+      "base": {
+        "p_fixed": 0.6603547757535208,
+        "p_bridge_full": 0.7737243755817682,
+        "p_pooled_bridge": 0.7304426142310736,
+        "p_new_ignition_heur": 0.7737243755817682,
+        "g": {
+          "weather": 0.3011387652640315,
+          "wind": 0.019509332729420955,
+          "fire_history": 0.5356039912435224,
+          "road": 9.65071588032761e-07,
+          "terrain": 0.1274978334610166,
+          "settlement": 9.65077994477919e-07,
+          "fuel": 0.016248147152426
+        }
+      },
+      "presets": {
+        "dry_windy": {
+          "p_bridge_full": 0.9005672619437117,
+          "p_bridge_gate": 0.6664350774664638,
+          "p_pooled_bridge": 0.913227841028,
+          "p_new_ignition_heur": 0.9005672619437117,
+          "g": {
+            "weather": 0.3633570866213414,
+            "wind": 0.020731316628798166,
+            "fire_history": 0.49287004703864135,
+            "road": 9.471985763591952e-07,
+            "terrain": 0.1082635234082444,
+            "settlement": 9.472065139726647e-07,
+            "fuel": 0.01477613189788418
+          },
+          "delta_p_bridge_full": 0.12684288636194352,
+          "delta_g": {
+            "weather": 0.062218321357309925,
+            "wind": 0.001221983899377211,
+            "fire_history": -0.04273394420488108,
+            "road": -1.7873011673565898e-08,
+            "terrain": -0.019234310052772194,
+            "settlement": -1.7871480505254262e-08,
+            "fuel": -0.00147201525454182
+          },
+          "changed_columns": [
+            "wx_rain_90d_sum",
+            "wx_rh_mean",
+            "wx_dry_spell_days",
+            "wx_wind_speed_mean",
+            "wx_wind_gust_max"
+          ]
+        },
+        "post_rain": {
+          "p_bridge_full": 0.6768042289881148,
+          "p_bridge_gate": 0.6920225691386694,
+          "p_pooled_bridge": 0.5789474982791727,
+          "p_new_ignition_heur": 0.6768042289881148,
+          "g": {
+            "weather": 0.272291291589299,
+            "wind": 0.018797528519837025,
+            "fire_history": 0.5545619464732202,
+            "road": 9.675409344093531e-07,
+            "terrain": 0.13742435277729925,
+            "settlement": 9.675465146244494e-07,
+            "fuel": 0.016922945552895585
+          },
+          "delta_p_bridge_full": -0.09692014659365344,
+          "delta_g": {
+            "weather": -0.028847473674732504,
+            "wind": -0.00071180420958393,
+            "fire_history": 0.018957955229697787,
+            "road": 2.469346376592071e-09,
+            "terrain": 0.009926519316282661,
+            "settlement": 2.468520146530479e-09,
+            "fuel": 0.0006747984004695853
+          },
+          "changed_columns": [
+            "wx_rain_90d_sum",
+            "wx_rh_mean",
+            "wx_dry_spell_days",
+            "wx_wind_speed_mean",
+            "wx_wind_gust_max"
+          ]
+        },
+        "near_city": {
+          "p_bridge_full": 0.7660371522883485,
+          "p_bridge_gate": 0.67463363621687,
+          "p_pooled_bridge": 0.7304426142310736,
+          "p_new_ignition_heur": 0.7660371522883485,
+          "g": {
+            "weather": 0.32626766126839707,
+            "wind": 0.020165253666794895,
+            "fire_history": 0.5096530597899013,
+            "road": 9.845965332596242e-07,
+            "terrain": 0.12699092641304782,
+            "settlement": 9.846035201525038e-07,
+            "fuel": 0.016921129661805475
+          },
+          "delta_p_bridge_full": -0.007687223293419754,
+          "delta_g": {
+            "weather": 0.025128896004365575,
+            "wind": 0.0006559209373739397,
+            "fire_history": -0.02595093145362115,
+            "road": 1.9524945226863107e-08,
+            "terrain": -0.0005069070479687687,
+            "settlement": 1.9525525674584805e-08,
+            "fuel": 0.0006729825093794752
+          },
+          "changed_columns": [
+            "dist_nearest_builtup_m",
+            "dist_nearest_place_m",
+            "dist_nearest_road_m"
+          ]
+        },
+        "recently_burned": {
+          "p_bridge_full": 0.7668688244682451,
+          "p_bridge_gate": 0.6838937933940411,
+          "p_pooled_bridge": 0.6922189734303261,
+          "p_new_ignition_heur": 0.07668688244682449,
+          "g": {
+            "weather": 0.2573967046529085,
+            "wind": 0.01923877948615677,
+            "fire_history": 0.5190824373821682,
+            "road": 9.615634502728935e-07,
+            "terrain": 0.19119032947196116,
+            "settlement": 9.615746569515884e-07,
+            "fuel": 0.01308982586869824
+          },
+          "delta_p_bridge_full": -0.006855551113523095,
+          "delta_g": {
+            "weather": -0.04374206061112301,
+            "wind": -0.00027055324326418634,
+            "fire_history": -0.016521553861354232,
+            "road": -3.5081377598675673e-09,
+            "terrain": 0.06369249601094457,
+            "settlement": -3.5033375263305834e-09,
+            "fuel": -0.0031583212837277604
+          },
+          "changed_columns": [
+            "fh_days_since_fire",
+            "fh_cell_fire_30d",
+            "fh_cell_fire_365d"
+          ]
+        }
+      }
+    },
+    {
+      "key": "highest_p_bridge_full_heavy_rain",
+      "date": "2024-01-25",
+      "h3_cell": "86a85b537ffffff",
+      "base": {
+        "p_fixed": 0.03533278221920491,
+        "p_bridge_full": 0.023253632329054287,
+        "p_pooled_bridge": 0.05148826201624067,
+        "p_new_ignition_heur": 0.002325363232905428,
+        "g": {
+          "weather": 0.2823620678788513,
+          "wind": 0.02013228349828003,
+          "fire_history": 0.4531996199801544,
+          "road": 1.0331091526591365e-06,
+          "terrain": 0.2286778612176301,
+          "settlement": 1.0331195608438065e-06,
+          "fuel": 0.015626101196370593
+        }
+      },
+      "presets": {
+        "dry_windy": {
+          "p_bridge_full": 0.022067160085802402,
+          "p_bridge_gate": 0.02243808954174617,
+          "p_pooled_bridge": 0.046572441800747696,
+          "p_new_ignition_heur": 0.00220671600858024,
+          "g": {
+            "weather": 0.2986188521039883,
+            "wind": 0.021413987263816416,
+            "fire_history": 0.4581166260457016,
+            "road": 1.0270184438228444e-06,
+            "terrain": 0.20711140309121864,
+            "settlement": 1.0270301123289305e-06,
+            "fuel": 0.014737077446719062
+          },
+          "delta_p_bridge_full": -0.0011864722432518848,
+          "delta_g": {
+            "weather": 0.01625678422513699,
+            "wind": 0.0012817037655363898,
+            "fire_history": 0.004917006065547291,
+            "road": -6.090708836291932e-09,
+            "terrain": -0.021566458126411447,
+            "settlement": -6.089448514875839e-09,
+            "fuel": -0.0008890237496515276
+          },
+          "changed_columns": [
+            "wx_rain_7d_sum",
+            "wx_rain_30d_sum",
+            "wx_rain_90d_sum",
+            "wx_rh_mean",
+            "wx_dry_spell_days",
+            "wx_wind_speed_mean",
+            "wx_wind_gust_max"
+          ]
+        },
+        "post_rain": {
+          "p_bridge_full": 0.01854014476926811,
+          "p_bridge_gate": 0.01767803702089345,
+          "p_pooled_bridge": 0.05470980393584359,
+          "p_new_ignition_heur": 0.0018540144769268105,
+          "g": {
+            "weather": 0.301678688484472,
+            "wind": 0.018744508931238506,
+            "fire_history": 0.4133148220923068,
+            "road": 1.0436243080754515e-06,
+            "terrain": 0.24967492004192085,
+            "settlement": 1.0436334372656017e-06,
+            "fuel": 0.016584973192316336
+          },
+          "delta_p_bridge_full": -0.004713487559786178,
+          "delta_g": {
+            "weather": 0.01931662060562067,
+            "wind": -0.0013877745670415192,
+            "fire_history": -0.03988479788784749,
+            "road": 1.0515155416315176e-08,
+            "terrain": 0.02099705882429076,
+            "settlement": 1.0513876421795393e-08,
+            "fuel": 0.000958871995945746
+          },
+          "changed_columns": [
+            "wx_rain_7d_sum",
+            "wx_rain_30d_sum",
+            "wx_rain_90d_sum",
+            "wx_rh_mean",
+            "wx_dry_spell_days",
+            "wx_wind_speed_mean",
+            "wx_wind_gust_max"
+          ]
+        },
+        "near_city": {
+          "p_bridge_full": 0.017685328026258697,
+          "p_bridge_gate": 0.017822161644488424,
+          "p_pooled_bridge": 0.052216618745462136,
+          "p_new_ignition_heur": 0.0017685328026258694,
+          "g": {
+            "weather": 0.31067255725808557,
+            "wind": 0.021415072109311428,
+            "fire_history": 0.41679369643268865,
+            "road": 1.0667591092825695e-06,
+            "terrain": 0.23449812928430094,
+            "settlement": 1.0667699542691868e-06,
+            "fuel": 0.016618411386549715
+          },
+          "delta_p_bridge_full": -0.00556830430279559,
+          "delta_g": {
+            "weather": 0.02831048937923425,
+            "wind": 0.0012827886110314025,
+            "fire_history": -0.036405923547465635,
+            "road": 3.364995662343312e-08,
+            "terrain": 0.005820268066670853,
+            "settlement": 3.365039342538051e-08,
+            "fuel": 0.0009923101901791256
+          },
+          "changed_columns": [
+            "dist_nearest_builtup_m",
+            "dist_nearest_place_m",
+            "dist_nearest_road_m",
+            "road_density_km_per_km2"
+          ]
+        },
+        "recently_burned": {
+          "p_bridge_full": 0.0230065450995921,
+          "p_bridge_gate": 0.022814147921955696,
+          "p_pooled_bridge": 0.049533115115143904,
+          "p_new_ignition_heur": 0.0023006545099592095,
+          "g": {
+            "weather": 0.2823620678788513,
+            "wind": 0.020132283498280026,
+            "fire_history": 0.4531996199801543,
+            "road": 1.0331091526591363e-06,
+            "terrain": 0.2286778612176301,
+            "settlement": 1.0331195608438063e-06,
+            "fuel": 0.01562610119637059
+          },
+          "delta_p_bridge_full": -0.00024708722946218536,
+          "delta_g": {
+            "weather": 0.0,
+            "wind": 0.0,
+            "fire_history": 0.0,
+            "road": 0.0,
+            "terrain": 0.0,
+            "settlement": 0.0,
+            "fuel": 0.0
+          },
+          "changed_columns": [
+            "fh_days_since_fire",
+            "fh_neighbor_fire_30d"
+          ]
+        }
+      }
+    },
+    {
+      "key": "highest_p_bridge_full_near_city",
+      "date": "2024-09-04",
+      "h3_cell": "86a85ba1fffffff",
+      "base": {
+        "p_fixed": 0.9042532593208342,
+        "p_bridge_full": 0.9107294217302826,
+        "p_pooled_bridge": 0.8487253535125944,
+        "p_new_ignition_heur": 0.09107294217302823,
+        "g": {
+          "weather": 0.251253771618527,
+          "wind": 0.01907111806429757,
+          "fire_history": 0.518201242872219,
+          "road": 9.679975140531233e-07,
+          "terrain": 0.19794082423277762,
+          "settlement": 9.680085272440793e-07,
+          "fuel": 0.01353110720613745
+        }
+      },
+      "presets": {
+        "dry_windy": {
+          "p_bridge_full": 0.9054169179215021,
+          "p_bridge_gate": 0.895190386617481,
+          "p_pooled_bridge": 0.8682317495755929,
+          "p_new_ignition_heur": 0.0905416917921502,
+          "g": {
+            "weather": 0.2969164888750557,
+            "wind": 0.020363101290264297,
+            "fire_history": 0.4932575908796721,
+            "road": 9.7005685128386e-07,
+            "terrain": 0.17670201927232448,
+            "settlement": 9.700692367957377e-07,
+            "fuel": 0.012758859556595323
+          },
+          "delta_p_bridge_full": -0.0053125038087804555,
+          "delta_g": {
+            "weather": 0.04566271725652865,
+            "wind": 0.001291983225966728,
+            "fire_history": -0.024943651992546945,
+            "road": 2.059337230736576e-09,
+            "terrain": -0.021238804960453134,
+            "settlement": 2.060709551658408e-09,
+            "fuel": -0.0007722476495421269
+          },
+          "changed_columns": [
+            "wx_rh_mean",
+            "wx_dry_spell_days",
+            "wx_wind_speed_mean",
+            "wx_wind_gust_max"
+          ]
+        },
+        "post_rain": {
+          "p_bridge_full": 0.9125213681726703,
+          "p_bridge_gate": 0.9166265865881823,
+          "p_pooled_bridge": 0.8381125313333124,
+          "p_new_ignition_heur": 0.091252136817267,
+          "g": {
+            "weather": 0.23016967741663896,
+            "wind": 0.018379709967331855,
+            "fire_history": 0.5289409236109487,
+            "road": 9.629620051762081e-07,
+            "terrain": 0.20863092704628786,
+            "settlement": 9.629722915645755e-07,
+            "fuel": 0.013876836024495793
+          },
+          "delta_p_bridge_full": 0.0017919464423876708,
+          "delta_g": {
+            "weather": -0.02108409420188806,
+            "wind": -0.0006914080969657142,
+            "fire_history": 0.010739680738729662,
+            "road": -5.035508876915219e-09,
+            "terrain": 0.010690102813510238,
+            "settlement": -5.036235679503805e-09,
+            "fuel": 0.0003457288183583429
+          },
+          "changed_columns": [
+            "wx_rh_mean",
+            "wx_dry_spell_days",
+            "wx_wind_speed_mean",
+            "wx_wind_gust_max"
+          ]
+        },
+        "near_city": {
+          "p_bridge_full": 0.899218125070423,
+          "p_bridge_gate": 0.8986642917703268,
+          "p_pooled_bridge": 0.8487253535125948,
+          "p_new_ignition_heur": 0.08992181250704227,
+          "g": {
+            "weather": 0.27322886795456136,
+            "wind": 0.01978575375666934,
+            "fire_history": 0.49494787590507816,
+            "road": 9.912667779977347e-07,
+            "terrain": 0.19789150667247277,
+            "settlement": 9.912785096317172e-07,
+            "fuel": 0.014144013165930752
+          },
+          "delta_p_bridge_full": -0.011511296659859616,
+          "delta_g": {
+            "weather": 0.02197509633603434,
+            "wind": 0.0007146356923717727,
+            "fire_history": -0.023253366967140865,
+            "road": 2.3269263944611403e-08,
+            "terrain": -4.931756030485124e-05,
+            "settlement": 2.3269982387637862e-08,
+            "fuel": 0.0006129059597933025
+          },
+          "changed_columns": [
+            "dist_nearest_builtup_m",
+            "dist_nearest_place_m",
+            "dist_nearest_road_m"
+          ]
+        },
+        "recently_burned": {
+          "p_bridge_full": 0.9107294217302826,
+          "p_bridge_gate": 0.9105742180142071,
+          "p_pooled_bridge": 0.8487253535125948,
+          "p_new_ignition_heur": 0.09107294217302823,
+          "g": {
+            "weather": 0.251253771618527,
+            "wind": 0.01907111806429757,
+            "fire_history": 0.518201242872219,
+            "road": 9.679975140531233e-07,
+            "terrain": 0.19794082423277762,
+            "settlement": 9.680085272440793e-07,
+            "fuel": 0.01353110720613745
+          },
+          "delta_p_bridge_full": 0.0,
+          "delta_g": {
+            "weather": 0.0,
+            "wind": 0.0,
+            "fire_history": 0.0,
+            "road": 0.0,
+            "terrain": 0.0,
+            "settlement": 0.0,
+            "fuel": 0.0
+          },
+          "changed_columns": [
+            "fh_days_since_fire"
+          ]
+        }
+      }
+    }
+  ],
+  "interpretation_checks": {
+    "gate_collapsed": false,
+    "gate_variation_max_std": 0.02339262882161809,
+    "heavy_rain_weather_weight_delta": 0.0060113868303502405,
+    "heavy_rain_raises_weather_weight": true,
+    "near_city_fire_history_weight_delta": -0.03502786376329958,
+    "burned_fire_history_weight_delta": -0.014189622427805304,
+    "cold_start_fire_history_weight_delta": -0.001644342275442856,
+    "burned_cells_remain_high_active_fire_risk": true,
+    "pooled_bridge_is_best_pr_auc": true,
+    "bridge_full_minus_fixed_pr_auc": 0.00136,
+    "bridge_gate_only_minus_fixed_pr_auc": -0.00182,
+    "whatif_mean_abs_delta_g_l1": {
+      "dry_windy": 0.0752,
+      "post_rain": 0.04,
+      "near_city": 0.0562,
+      "recently_burned": 0.1322
+    },
+    "whatif_mean_abs_delta_p_bridge_full": {
+      "dry_windy": 0.0009424044902408006,
+      "post_rain": 0.0003297992881864007,
+      "near_city": 0.00039422880735581197,
+      "recently_burned": 0.0001968680276269303
+    },
+    "notes": "Signs are associations learned on 2023; not causal. Interpret with the slices in weight_slices.json and the caveats in docs/bridge_notes.md. The expressive gate was chosen for visible context-dependent weight variation; pooled_logistic is the risk-quality comparator."
+  },
+  "limitations": [
+    "Only 730 calibration positives (2023) and 903 test positives (2024); a 5-driver gate + 4 pooled interactions with L2 and reduced prior anchoring were used. The expressive-gate preset (lambda=1e-4) was chosen from 2023 fold evidence for visible context-dependent weights (heavy-rain/city/burned shifts); it costs OOF/2024 PR-AUC vs the fixed meta, so the fixed meta and the pooled logistic comparator are reported alongside. 1e-2 collapses toward the prior; 1e-3 is intermediate.",
+    "Pooled logistic (7 frozen expert logits + 4 interactions, no gate) is the strongest risk-quality variant in the 2024 ablation; it is exposed as p_pooled_bridge (gate weights N/A). The dynamic gate is a feasibility/interpretability layer, not the best ranker.",
+    "Only 730 calibration positives (2023) and 903 test positives (2024); subgroup metrics (especially heavy rain: 6 positives in 2024) are unstable.",
+    "2023->2024 shift: 2023 base rate 0.157%, 2024 0.194%; weather/season distribution differs; calibration and bridge weights may not transfer.",
+    "Expert logits are frozen; the bridge can only reweight/adjust what the seven specialists already encode, not learn new domain signals.",
+    "Target is AQUA_M-T active-fire detection (proxy), not ignition or burned area; high risk on recently burned cells is persistence/continuation, not reburn. The target's measured positives include 601/903 burned-recent rows in 2024.",
+    "p_new_ignition_heur is a heuristic (0.9 suppression of 30-day burn scar) for the demo; it is not a validated new-ignition model and cannot be validated against new-ignition labels (none in the open INPE files).",
+    "Gate weights are associations; a higher weight under a context bucket is not causal evidence for that domain.",
+    "Static covariates remain the 2021 WorldCover / 2026 OSM snapshots; target-day weather is ERA5 reanalysis (oracle caveat); weather is 0.25 deg and shared across cells.",
+    "What-if presets modify context only with expert logits frozen; they are scenario levers for the demo, not forecasts or causal interventions.",
+    "Spatial holdout is not applied here; 2024 test includes all cells, including the eastern holdout strip used in artifacts/spatial_validation.json. The single-block holdout showed a spatial-generalisation gap."
+  ]
+}

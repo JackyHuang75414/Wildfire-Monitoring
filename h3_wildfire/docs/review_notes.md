@@ -71,3 +71,45 @@ final run:
   future work.
 - Forecast issue times are not available in the chosen historical source; the
   MVP is framed as retrospective/nowcast detection risk with reanalysis weather.
+
+## Phase-2 design review (dynamic BridgeNet, cross-domain bridge, spread, demo)
+
+Kimi K3.1 Pro, GLM-5.4 and Gemini 4 Argon reviewed the Phase-2 proposal and the
+simplified implementation plan (raw outputs under `data/llm_reviews_bridge/` in
+the working environment; not committed). Main guidance and how it was handled:
+
+- **Too few positives for a large bridge.** 730 calibration positives cannot
+  support a full 7×7 per-expert interaction matrix or a high-capacity gate. Kept
+  only five pre-specified gate drivers and four pooled cross-domain terms, strong
+  L2/prior anchoring, 2023-only fitting, day-blocked CV, and a full ablation
+  table including fixed meta and a pooled logistic comparator.
+- **Dynamic gating may not improve accuracy.** After the initial gate collapsed,
+  an expressive preset (`lambda_gate=1e-4`) was selected to make context shifts
+  visible; the honest result is that it remains essentially flat on temporal
+  PR-AUC and costs some rank quality. The pooled logistic (0.2328) is the best
+  ranker and is reported as such; the dynamic gate is a feasibility/interpretability
+  layer, not an accuracy claim.
+- **Identifiability and causality.** The gate/cross coefficients are associations
+  and coupled scenario levers, not causal mechanisms (for example road → wind).
+  What-if presets are four curated coupled presets with frozen expert logits; no
+  arbitrary independent sliders.
+- **Burned cells and persistence.** Active-fire detection labels include
+  continuation; burned cells can legitimately stay high-risk. Burn scar is
+  retained in the gate/cross terms, and a separate clearly-labelled
+  `p_new_ignition_heur` toggle was added rather than forcing burned cells low.
+  The heuristic is not a validated new-fire model.
+- **Spread is a separate, unvalidated heuristic.** The spread engine uses local
+  H3 res-8 cells, hourly archived 2024 weather, parent-res-6 priors broadcast to
+  res 8 and a 30-day burn mask; it is not parameterized by the daily ML risk and
+  is not a forecast. 1–6 h horizons are the most defensible.
+- **Spatial holdout honesty.** External and internal checks caught that a
+  BridgeNet holdout score computed from `bridge_predictions` would be invalid
+  because the frozen base experts saw the Phase-1 eastern block. That score is
+  not reported; only the valid Phase-1 block reference (fixed 0.1079 / single
+  0.1561) is shown in the demo HUD and docs. A true blocked BridgeNet evaluation
+  is future work.
+- **Demo guardrails.** The HUD states "MODEL SCORE, NOT A FORECAST", persistence
+  included, not new-ignition probability; shows temporal and Phase-1 spatial
+  numbers, the 0.194% base rate, the new-ignition heuristic caveat, a persistent
+  unvalidated-spread watermark, and failure cases (2024-09-13 false-alarm peak;
+  demo-day misses). Playwright verifies 62/62 checks with no console/page errors.

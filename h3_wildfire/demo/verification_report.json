@@ -1,0 +1,422 @@
+{
+  "generated_utc": "2026-12-17T12:20:30Z",
+  "base_url": "http://127.0.0.1:8765/",
+  "elapsed_sec": 23.3,
+  "server": {
+    "health": {
+      "status": "ok",
+      "mode": {
+        "bridge": "real",
+        "spread": "real",
+        "whatif": true,
+        "new_ignition_available": true,
+        "hourly_weather": true,
+        "mock_fallback": false
+      },
+      "startup_sec": 3.39,
+      "generated_utc": null
+    },
+    "counts": {
+      "n_dates": 366,
+      "n_cells": 1273,
+      "n_observations": null,
+      "n_bridge_rows": null
+    },
+    "default_date": "2024-09-12"
+  },
+  "summary": {
+    "checks": 62,
+    "passed": 62,
+    "failed": 0,
+    "console_errors": 0,
+    "page_errors": 0
+  },
+  "checks": [
+    {
+      "name": "page boots and DEMO_READY is true",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "default date is 2024-09-12",
+      "ok": true,
+      "detail": "2024-09-12"
+    },
+    {
+      "name": "default ignition is the curated clean unburned cell",
+      "ok": true,
+      "detail": "86a8594f7ffffff"
+    },
+    {
+      "name": "default ignition point is inside the AOI (not 0,0)",
+      "ok": true,
+      "detail": {
+        "lat": -16.38109,
+        "lon": -56.1148,
+        "h3": "86a8594f7ffffff"
+      }
+    },
+    {
+      "name": "real bridge + real spread backends are live",
+      "ok": true,
+      "detail": {
+        "bridge": "real",
+        "spread": "real",
+        "whatif": true,
+        "new_ignition_available": true,
+        "hourly_weather": true,
+        "mock_fallback": false
+      }
+    },
+    {
+      "name": "selected cell has no prior-30d fire warning and is observed",
+      "ok": true,
+      "detail": "Observed AQUA_M-T positive on this date (label=1), no prior 30 d fire in the cell. Clean u"
+    },
+    {
+      "name": "HUD discloses 'MODEL SCORE, NOT A FORECAST'",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "HUD discloses 'detection likelihood'",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "HUD discloses 'not a new-ignition probability'",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "HUD discloses 'persistence'",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "HUD discloses '0.222'",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "HUD discloses '0.108'",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "HUD discloses '0.156'",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "HUD discloses '0.194%'",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "HUD discloses 'unvalidated kinematic heuristic'",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "map banner labels active-fire detection + persistence",
+      "ok": true,
+      "detail": "ACTIVE-FIRE DETECTION LIKELIHOOD · persistence included on recently burned cells · not new"
+    },
+    {
+      "name": "simplified score label says AQUA_M-T detection likelihood",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "top list is sorted with burned/observed tags on top cell",
+      "ok": true,
+      "detail": "1 | 86a85baf7ffffff | OBS | BURN | days since fire 2 | 0.929"
+    },
+    {
+      "name": "7 expert gate weight rows are rendered",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "8 context cards are rendered",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "5 curated demo cells are present and none is the water cell",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "4 what-if presets are available",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "map has OSM tiles, risk canvas and spread pane ready",
+      "ok": true,
+      "detail": {
+        "tiles": 25,
+        "canvas": 4
+      }
+    },
+    {
+      "name": "clicking the top cell warns that it is recently burned/active",
+      "ok": true,
+      "detail": "Recently burned / active (prior 30 d). Recently burned / active: prior 30-day AQUA_M-T detections (24 detections, 2 days since last fire). A"
+    },
+    {
+      "name": "burned cell is flagged in ignition metadata before ignition",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "what-if near_city applies coupled presets",
+      "ok": true,
+      "detail": [
+        "dist_nearest_builtup_m",
+        "dist_nearest_place_m",
+        "dist_nearest_road_m",
+        "road_density_km_per_km2"
+      ]
+    },
+    {
+      "name": "what-if changes the BridgeNet score and leaves p_fixed unchanged",
+      "ok": true,
+      "detail": {
+        "delta": 0.01789,
+        "fixedBase": 0.12302088188762285,
+        "fixedScen": 0.12302088188762285
+      }
+    },
+    {
+      "name": "dynamic gate weights react to near_city context",
+      "ok": true,
+      "detail": {
+        "fire_history_delta": -0.06936
+      }
+    },
+    {
+      "name": "weight chart shows baseline ghost + scenario bars and pp deltas",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "what-if body discloses frozen logits / not a forecast",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "what-if reset clears the scenario",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "new-ignition view shows a distinct map banner",
+      "ok": true,
+      "detail": "NEW-IGNITION HEURISTIC (burn-scar suppressed) · p_bridge × (1 − 0.9·burn_scar) · illustrative, not v"
+    },
+    {
+      "name": "new-ignition view shows heuristic caveat",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "new-ignition top list is unburned (burned top cell demoted)",
+      "ok": true,
+      "detail": "1 | 86a8594f7ffffff | OBS | 0.817 | 2 | 86a8586d7ffffff | 0.731 | 3 | 86a858257ffffff | OBS | 0.716 | 4 | 86a85825fffffff | 0."
+    },
+    {
+      "name": "clean unburned ignition spreads (real engine)",
+      "ok": true,
+      "detail": {
+        "status": "spread",
+        "head": 175,
+        "headc": "S",
+        "far": 162.8,
+        "reached": 151,
+        "mesh": 2576,
+        "maxd": 9.21,
+        "horizon": 24,
+        "engine": "real",
+        "cells": 2576
+      }
+    },
+    {
+      "name": "clean spread heads south (wind-driven)",
+      "ok": true,
+      "detail": 175
+    },
+    {
+      "name": "clean spread reaches a meaningful footprint",
+      "ok": true,
+      "detail": {
+        "reached": 151,
+        "max_m": 9.21
+      }
+    },
+    {
+      "name": "spread watermark is visible",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "playback bar is visible with slider + play/pause",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "wind and head arrows are drawn with labels",
+      "ok": true,
+      "detail": [
+        "Wind → S 176°",
+        "Head → S 175°"
+      ]
+    },
+    {
+      "name": "leading-edge head-fire wording and farthest-cell note shown",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "time slider scrubs to 8 h and updates the footprint",
+      "ok": true,
+      "detail": "At t = 8.0 h: 29 cells burned · 22.1 km² · max distance 3.85 km · front (last 0.75 h) 3 cells"
+    },
+    {
+      "name": "burned cells at 8 h are fewer than at 24 h",
+      "ok": true,
+      "detail": "At t = 8.0 h: 29 cells burned · 22.1 km² · max distance 3.85 km · front (last 0.75 h) 3 cells"
+    },
+    {
+      "name": "burned ignition is flagged as spread_limited_recently_burned",
+      "ok": true,
+      "detail": "spread_limited_recently_burned"
+    },
+    {
+      "name": "burned ignition notice explains low residual fuel",
+      "ok": true,
+      "detail": "Recently burned ignition (prior 30 d). The mesh uses low residual fuel (effective ROS ×0.12); the footprint is strongly "
+    },
+    {
+      "name": "burned footprint is strongly reduced vs clean case",
+      "ok": true,
+      "detail": {
+        "burned_reached": 10,
+        "clean_reached": 151
+      }
+    },
+    {
+      "name": "water-dominant ignition is blocked (ignition_blocked_water)",
+      "ok": true,
+      "detail": "ignition_blocked_water"
+    },
+    {
+      "name": "blocked ignition hides playback bar and explains the hard mask",
+      "ok": true,
+      "detail": "Ignition blocked (water). Only the ignition cell is shown; no fire spread. Water-dominant, built-up or low-fuel parents "
+    },
+    {
+      "name": "spatial-holdout layer toggles on",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "recent-burn layer toggles off",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "OSM basemap can be toggled off",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "OSM basemap can be toggled back on",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "date switch to peak day 2024-09-13 reloads risk",
+      "ok": true,
+      "detail": {
+        "date": "2024-09-13",
+        "cell": "86a859647ffffff",
+        "top": "1 | 86a85baf7ffffff | BURN | days since fire 1 | 0.950"
+      }
+    },
+    {
+      "name": "peak-day top cell is recently burned (persistence)",
+      "ok": true,
+      "detail": "1 | 86a85baf7ffffff | BURN | days since fire 1 | 0.950"
+    },
+    {
+      "name": "risk endpoint returns 1,273 cells with top/observed/burn data",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "spread endpoint returns real engine cells + burn mask",
+      "ok": true,
+      "detail": {
+        "sec": 0.06,
+        "cells": 2576
+      }
+    },
+    {
+      "name": "spread API responds quickly (< 3 s cold, cached server)",
+      "ok": true,
+      "detail": 0.06
+    },
+    {
+      "name": "whatif endpoint returns base/scenario/delta/weights",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "mobile layout has no horizontal overflow and a usable map",
+      "ok": true,
+      "detail": {
+        "sw": 390,
+        "iw": 390,
+        "mapH": 489.515625
+      }
+    },
+    {
+      "name": "no uncaught page errors",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "no console errors",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "no failed application requests (OSM tiles excluded)",
+      "ok": true,
+      "detail": []
+    }
+  ],
+  "screenshots": [
+    "demo/screenshots/01_risk_overview_2024-09-12.png",
+    "demo/screenshots/02_persistence_burn_warning.png",
+    "demo/screenshots/03_whatif_near_city.png",
+    "demo/screenshots/04_new_ignition_heuristic.png",
+    "demo/screenshots/05_spread_clean_unburned_t8.png",
+    "demo/screenshots/06_spread_summary_and_legend.png",
+    "demo/screenshots/07_burned_ignition_limited.png",
+    "demo/screenshots/08_water_ignition_blocked.png",
+    "demo/screenshots/09_evidence_and_peak_day.png",
+    "demo/screenshots/10_mobile.png"
+  ],
+  "console_errors": [],
+  "page_errors": [],
+  "failed_requests": [],
+  "notes": [
+    "Verification runs against the local demo server; numbers are read from the running API and not re-derived.",
+    "Screenshots are captured headless at 1600x1000 (desktop) and 390x844 (mobile); OSM basemap is optional.",
+    "Bridge/spread numerals may move slightly if the model or spread artifacts are re-generated; the checks assert behaviour and wording, not every decimal."
+  ]
+}

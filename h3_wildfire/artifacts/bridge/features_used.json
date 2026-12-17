@@ -1,0 +1,387 @@
+{
+  "experts": [
+    "weather",
+    "wind",
+    "fire_history",
+    "road",
+    "terrain",
+    "settlement",
+    "fuel"
+  ],
+  "context_columns": [
+    "dist_nearest_builtup_m",
+    "dist_nearest_place_m",
+    "dist_nearest_road_m",
+    "lc_builtup_frac",
+    "road_density_km_per_km2",
+    "wx_rain_7d_sum",
+    "wx_rain_30d_sum",
+    "wx_rain_90d_sum",
+    "wx_rh_mean",
+    "wx_dry_spell_days",
+    "wx_wind_speed_mean",
+    "wx_wind_gust_max",
+    "wx_season_sin",
+    "wx_season_cos",
+    "elev_mean_m",
+    "slope_mean_deg",
+    "lc_wetland_frac",
+    "lc_grass_frac",
+    "lc_burnable_frac",
+    "fh_days_since_fire",
+    "fh_cell_fire_30d",
+    "fh_cell_fire_365d",
+    "fh_neighbor_fire_30d"
+  ],
+  "gate_drivers": [
+    {
+      "name": "city_proximity",
+      "source": "dist_nearest_builtup_m",
+      "transform": "log1p",
+      "description": "log1p distance to nearest built-up cell (lower = closer to city); what-if: built-up proximity multiplier",
+      "mean": 8.348679257129982,
+      "std": 0.9659036665157708
+    },
+    {
+      "name": "heavy_rain",
+      "source": "wx_rain_30d_sum",
+      "transform": "identity",
+      "description": "30-day rainfall (mm, target-day-inclusive); what-if: rain_30d multiplier",
+      "mean": 89.2812000559567,
+      "std": 97.35920840715715
+    },
+    {
+      "name": "road_density",
+      "source": "road_density_km_per_km2",
+      "transform": "identity",
+      "description": "OSM road density (km/km2); what-if: road density multiplier",
+      "mean": 0.14792519266312681,
+      "std": 0.20379823561699964
+    },
+    {
+      "name": "wind",
+      "source": "wx_wind_speed_mean",
+      "transform": "identity",
+      "description": "daily mean wind speed (m/s)",
+      "mean": 2.154373681340952,
+      "std": 0.7366169057016371
+    },
+    {
+      "name": "burned_recent",
+      "source": "fh_days_since_fire",
+      "transform": "indicator_le",
+      "threshold": 30,
+      "description": "1 if cell had a reference fire in the previous 30 days (recent burn / persistence context), else 0",
+      "mean": 0.023288747323225258,
+      "std": 0.15081903583878337
+    }
+  ],
+  "cross_terms": [
+    {
+      "name": "road_wind",
+      "description": "road density x wind speed (roads as access/ignition context interacting with wind)",
+      "left": {
+        "name": "road_density",
+        "source": "road_density_km_per_km2",
+        "transform": "identity"
+      },
+      "right": {
+        "name": "wind",
+        "source": "wx_wind_speed_mean",
+        "transform": "identity"
+      },
+      "left_mean": 0.14792519266312681,
+      "left_std": 0.20379823561699964,
+      "right_mean": 2.154373681340952,
+      "right_std": 0.7366169057016371,
+      "term_mean": -0.04244148911256966,
+      "term_std": 0.9767708180614529,
+      "coef_full": -0.002590407384559512
+    },
+    {
+      "name": "builtup_rain",
+      "description": "built-up fraction x 30-day rain (human-interface context interacting with wetness)",
+      "left": {
+        "name": "builtup",
+        "source": "lc_builtup_frac",
+        "transform": "identity"
+      },
+      "right": {
+        "name": "rain30",
+        "source": "wx_rain_30d_sum",
+        "transform": "identity"
+      },
+      "left_mean": 0.00024707725465039583,
+      "left_std": 0.002588921562503257,
+      "right_mean": 89.2812000559567,
+      "right_std": 97.35920840715715,
+      "term_mean": 0.0076966689815642225,
+      "term_std": 1.0359106360754031,
+      "coef_full": 0.03655063360929489
+    },
+    {
+      "name": "slope_wind",
+      "description": "mean slope x wind speed (terrain/wind interaction)",
+      "left": {
+        "name": "slope",
+        "source": "slope_mean_deg",
+        "transform": "identity"
+      },
+      "right": {
+        "name": "wind",
+        "source": "wx_wind_speed_mean",
+        "transform": "identity"
+      },
+      "left_mean": 1.8137679267032347,
+      "left_std": 1.2332405964928215,
+      "right_mean": 2.154373681340952,
+      "right_std": 0.7366169057016371,
+      "term_mean": -0.10050780552288413,
+      "term_std": 0.9216212328760576,
+      "coef_full": 0.09825858473777771
+    },
+    {
+      "name": "burned_neighbor",
+      "description": "recent burn x neighbour fire (30d) (fire-history context on recently burned cells)",
+      "left": {
+        "name": "burned_recent",
+        "source": "fh_days_since_fire",
+        "transform": "indicator_le",
+        "threshold": 30
+      },
+      "right": {
+        "name": "neighbor_fire_30d",
+        "source": "fh_neighbor_fire_30d",
+        "transform": "log1p"
+      },
+      "left_mean": 0.023288747323225258,
+      "left_std": 0.15081903583878337,
+      "right_mean": 0.12447486830509247,
+      "right_std": 0.538031984878008,
+      "term_mean": 0.642032751691091,
+      "term_std": 4.836721823381913,
+      "coef_full": -0.006339631509035826
+    }
+  ],
+  "prior": {
+    "weights": {
+      "weather": 0.42144080317834526,
+      "wind": 0.031133924839177547,
+      "fire_history": 0.8370745607369882,
+      "road": 0.0,
+      "terrain": 0.25890789881809817,
+      "settlement": 0.0,
+      "fuel": 0.02679968200842195
+    },
+    "intercept": 4.104053238321727,
+    "normalized_weights": {
+      "weather": 0.26752084642918283,
+      "wind": 0.019763093328470815,
+      "fire_history": 0.5313555149949037,
+      "road": 0.0,
+      "terrain": 0.16434872873405196,
+      "settlement": 0.0,
+      "fuel": 0.017011816513390628
+    },
+    "scale": 1.5753568695810312,
+    "a_prior": [
+      -1.318559785104121,
+      -3.9239410539492017,
+      -0.6323259620021533,
+      -13.815512557962274,
+      -1.8057667140135945,
+      -13.815512557962274,
+      -4.073849087363432
+    ],
+    "log_s0": 0.4544818304723225
+  },
+  "burn": {
+    "burned_recent_max_days": 30,
+    "new_ignition_suppression": 0.9,
+    "formula": "p_new_ignition_heur = p_bridge_full * (1 - 0.9 * burned_recent); p_new_ignition is an alias; p_new_ignition_fixed_heur uses p_fixed",
+    "burned_recent_definition": "fh_days_since_fire <= 30; also exposed as burn_scar_30d",
+    "note": "Heuristic new-ignition/reburn view for the demo ONLY; not a validated new-ignition model, not used in fitting or primary metrics. p_fixed/p_bridge_full remain active-fire detection likelihoods (persistence on recently burned cells is legitimate)."
+  },
+  "whatif_presets": {
+    "dry_windy": {
+      "description": "Drier and windier scenario: 7/30-day rain x0.15 (90-day x0.5), wind speed/gust x1.8, dry spell x1.8, RH x0.85.",
+      "operations": [
+        {
+          "column": "wx_rain_7d_sum",
+          "op": "mul",
+          "value": 0.15
+        },
+        {
+          "column": "wx_rain_30d_sum",
+          "op": "mul",
+          "value": 0.15
+        },
+        {
+          "column": "wx_rain_90d_sum",
+          "op": "mul",
+          "value": 0.5
+        },
+        {
+          "column": "wx_wind_speed_mean",
+          "op": "mul",
+          "value": 1.8
+        },
+        {
+          "column": "wx_wind_gust_max",
+          "op": "mul",
+          "value": 1.8
+        },
+        {
+          "column": "wx_dry_spell_days",
+          "op": "mul",
+          "value": 1.8
+        },
+        {
+          "column": "wx_rh_mean",
+          "op": "mul",
+          "value": 0.85
+        }
+      ]
+    },
+    "post_rain": {
+      "description": "Wetter and calmer scenario: 7/30-day rain x3.0 (90-day x2.5), wind speed/gust x0.6, dry spell x0.15, RH x1.08.",
+      "operations": [
+        {
+          "column": "wx_rain_7d_sum",
+          "op": "mul",
+          "value": 3.0
+        },
+        {
+          "column": "wx_rain_30d_sum",
+          "op": "mul",
+          "value": 3.0
+        },
+        {
+          "column": "wx_rain_90d_sum",
+          "op": "mul",
+          "value": 2.5
+        },
+        {
+          "column": "wx_wind_speed_mean",
+          "op": "mul",
+          "value": 0.6
+        },
+        {
+          "column": "wx_wind_gust_max",
+          "op": "mul",
+          "value": 0.6
+        },
+        {
+          "column": "wx_dry_spell_days",
+          "op": "mul",
+          "value": 0.15
+        },
+        {
+          "column": "wx_rh_mean",
+          "op": "mul",
+          "value": 1.08
+        }
+      ]
+    },
+    "near_city": {
+      "description": "Closer to built-up/roads scenario: built-up distance /5 (floor 50 m), place distance /2 (floor 50 m), road distance x0.6, road density x1.5; built-up fraction unchanged.",
+      "operations": [
+        {
+          "column": "dist_nearest_builtup_m",
+          "op": "div_floor",
+          "value": 5.0,
+          "floor": 50.0
+        },
+        {
+          "column": "dist_nearest_place_m",
+          "op": "div_floor",
+          "value": 2.0,
+          "floor": 50.0
+        },
+        {
+          "column": "dist_nearest_road_m",
+          "op": "mul",
+          "value": 0.6
+        },
+        {
+          "column": "road_density_km_per_km2",
+          "op": "mul",
+          "value": 1.5
+        }
+      ]
+    },
+    "recently_burned": {
+      "description": "Treat the cell as recently burned: fh_days_since_fire=5, fh_cell_fire_30d>=1, fh_neighbor_fire_30d>=1, fh_cell_fire_365d>=1; expert logits stay frozen.",
+      "operations": [
+        {
+          "column": "fh_days_since_fire",
+          "op": "set",
+          "value": 5.0
+        },
+        {
+          "column": "fh_cell_fire_30d",
+          "op": "max",
+          "value": 1.0
+        },
+        {
+          "column": "fh_neighbor_fire_30d",
+          "op": "max",
+          "value": 1.0
+        },
+        {
+          "column": "fh_cell_fire_365d",
+          "op": "max",
+          "value": 1.0
+        }
+      ]
+    }
+  },
+  "slice_definitions": {
+    "heavy_rain": {
+      "feature": "wx_rain_30d_sum",
+      "operator": ">=",
+      "threshold": 170.7,
+      "source": "2023 calibration 75th percentile (gate driver heavy_rain)",
+      "description": "heavy 30-day rain (>= 2023 q75)"
+    },
+    "heavy_rain_7d": {
+      "feature": "wx_rain_7d_sum",
+      "operator": ">=",
+      "threshold": 30.1,
+      "source": "2023 calibration 75th percentile",
+      "description": "heavy 7-day rain (>= 2023 q75); more positives than the 30-day slice"
+    },
+    "near_city": {
+      "feature": "dist_nearest_builtup_m",
+      "operator": "<=",
+      "threshold": 2705.61,
+      "source": "2023 calibration 25th percentile",
+      "description": "near built-up/city (nearest built-up cell <= 2023 q25)"
+    },
+    "burned_recent": {
+      "feature": "fh_days_since_fire",
+      "operator": "<=",
+      "threshold": 30,
+      "source": "fixed 30-day recent-burn window (same as gate driver)",
+      "description": "recently burned / active-fire persistence context"
+    },
+    "fire_season": {
+      "months": [
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "source": "Jul-Nov Pantanal fire season (same as modeling.py)",
+      "description": "fire season (Jul-Nov local months)"
+    },
+    "cold_start": {
+      "feature": "fh_days_since_fire",
+      "operator": ">",
+      "threshold": 365,
+      "source": "no reference fire in the previous 365 days (includes never-recorded=9999)",
+      "description": "cold-start / no recent fire history"
+    }
+  }
+}

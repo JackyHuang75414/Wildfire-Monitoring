@@ -1,6 +1,6 @@
 # H3 Wildfire MVP — Results Tables
 
-Generated from `artifacts/metrics.json`. Test metrics below are on the untouched 2024 test split; meta weights are fitted on the calibration window; label counts cover 2019–2024. Raw JSON is in `artifacts/metrics.json`.
+Generated from `artifacts/metrics.json`; Phase 2 tables are from `artifacts/bridge/bridge_metrics.json` and `artifacts/bridge_predictions.parquet`. Test metrics below are on the untouched 2024 test split; meta weights are fitted on the calibration window; label counts cover 2019–2024. Raw JSON is in `artifacts/metrics.json` and `artifacts/bridge/bridge_metrics.json`.
 
 ## Test metrics (2024, AQUA_M-T reference-like label)
 
@@ -62,6 +62,45 @@ Holdout: 207 H3 cells, 7 res-4 parents, 7754 km² (16.3% of cells). Base special
 | Single all-feature LightGBM | 0.1561 | 0.8737 | 0.683 | 6.83 | 0.2425 |
 | Persistence logistic | 0.0890 | 0.7505 | 0.524 | 5.24 | 0.1632 |
 | Climatology | 0.0008 | 0.5000 | 0.048 | 0.48 | 0.0166 |
+
+## Phase 2 — BridgeNet ablations (2024 test, experts frozen)
+
+Fit on 2023 only (464,645 rows / 730 positives); 2024 test 465,918 rows / 903 positives. Gate/cross hyperparameters selected by 3-fold day-blocked CV on 2023; expressive gate preset lambda=1e-4; no 2024 tuning. The pooled logistic comparator is the strongest ranker.
+
+| Model | PR-AUC | ROC-AUC | Brier | Log loss | Top-10% recall | Top-10% lift | Δ PR-AUC vs fixed |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Fixed meta | 0.22177 | 0.96492 | 0.002153 | 0.009083 | 0.9269 | 9.269 | 0.00000 |
+| Fixed meta + interactions | 0.22172 | 0.96492 | 0.002143 | 0.009057 | 0.9269 | 9.269 | -0.00006 |
+| **Pooled logistic (best)** | **0.23277** | **0.96572** | **0.001924** | **0.008335** | **0.9291** | **9.291** | **+0.01100** |
+| Bridge gate only | 0.21995 | 0.96482 | 0.002233 | 0.009298 | 0.9258 | 9.258 | -0.00182 |
+| Bridge full (gate + cross) | 0.22313 | 0.96481 | 0.002222 | 0.009274 | 0.9280 | 9.280 | +0.00136 |
+
+### Bridge spatial-block holdout — not evaluated
+
+BridgeNet is **not** evaluated under a true unseen-block spatial protocol: its frozen base specialists were trained on 2020–2022 including the phase-1 eastern holdout cells, so a holdout-cell PR-AUC would not be unseen-block evidence. The valid phase-1 block reference (specialists retrained without the block) is fixed meta 0.1079 / single all-feature 0.1561. A true blocked BridgeNet evaluation (specialists retrained without the block + bridge refit) is future work. See `docs/bridge_notes.md` section 4.
+
+### Gate weights by 2024 context slice (mean)
+
+Overall mean: weather 0.2872, fire_history 0.5359, terrain 0.1406, wind 0.0192, fuel 0.0171, road/settlement ~0. Mean gate entropy 1.112; mean L1 vs fixed prior 0.0687; fire_history argmax in 99.92% of rows.
+
+| Slice | Weather | Fire history | Terrain | Wind | Fuel |
+|---|---:|---:|---:|---:|---:|
+| Overall | 0.2872 | 0.5359 | 0.1406 | 0.0192 | 0.0171 |
+| Heavy 30-day rain | 0.2925 | 0.5250 | 0.1457 | 0.0190 | 0.0178 |
+| Near city | 0.3090 | 0.5096 | 0.1434 | 0.0200 | 0.0180 |
+| Recently burned (30 d) | 0.2410 | 0.5220 | 0.2046 | 0.0188 | 0.0136 |
+| Cold start (no fire 365 d) | 0.2891 | 0.5355 | 0.1390 | 0.0192 | 0.0172 |
+
+### What-if presets (20,000-row 2024 sample; expert logits frozen)
+
+| Preset | Mean L1 Δg | Mean Δp (full) | Mean abs Δp | Max abs Δp |
+|---|---:|---:|---:|---:|
+| Dry & windy | 0.0752 | +0.000419 | 0.000942 | 0.746 |
+| Post-rain | 0.0400 | -0.000071 | 0.000330 | 0.197 |
+| Near city | 0.0562 | -0.000069 | 0.000394 | 0.055 |
+| Recently burned | 0.1322 | -0.000047 | 0.000197 | 0.062 |
+
+New-ignition heuristic: `p_bridge_full * (1 - 0.9 * burned_recent)`, `burned_recent = fh_days_since_fire <= 30`. It suppresses 11,441 rows including 601/903 positives (66.6%); PR-AUC against detection labels 0.0779 temporal (no spatial-holdout score is reported) is a target-mismatch diagnostic, not a validated new-ignition model.
 
 ## Top mean-absolute SHAP features per specialist (test sample)
 
@@ -173,3 +212,5 @@ _Reference-like labels: AQUA_M-T rows from focos_br_todos-sats. INPE Brasil_sat_
 - Temporal metrics are optimistic: a single contiguous spatial block holdout (207 cells, 7,754 km²; 63 holdout positives in 2024) shows meta PR-AUC 0.108 vs 0.228 on seen cells (single model 0.156 holdout, 0.243 seen). Weather grid is only partially held out (10/22 points shared; rest adjacent) and prior fire history was not masked; this is not full spatial CV.
 - Static specialists receive shared weather context; elevation is shared by wind and terrain.
 - Brier/log loss are dominated by the rare-event base rate; PR-AUC, top-10% lift and per-day ranking are more informative.
+- Phase 2: the dynamic gate is modest (fire_history argmax in 99.92% of rows; road/settlement ~0); the pooled logistic comparator is the best bridge ranker. Bridge full beats fixed meta slightly on temporal PR-AUC (0.2231 vs 0.2218), but the single all-feature model remains better. BridgeNet spatial holdout is not evaluated under a true unseen-block protocol; the valid phase-1 block reference is fixed 0.1079 / single 0.1561. The new-ignition heuristic is not a trained new-ignition model; the detection label includes persistence (601/903 positives on recently burned cells).
+- Phase 2 spread engine is an uncalibrated kinematic heuristic with archived hindsight weather and parent-res-6 priors; it is not a forecast. See `docs/spread_notes.md` and `docs/demo_notes.md`.
