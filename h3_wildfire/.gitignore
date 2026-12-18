@@ -5,3 +5,5 @@ __pycache__/
 .ipynb_checkpoints/
 .venv/
 *.log
+# Office lock files (e.g. ~$presentation.pptx while PowerPoint/LibreOffice has it open)
+~$*
