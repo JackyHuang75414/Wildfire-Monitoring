@@ -28,7 +28,7 @@ labels come from satellite fire detections.
 
 - [Open the integrated computer-vision notebook in Colab](https://colab.research.google.com/github/JackyHuang75414/Wildfire-Monitoring/blob/main/Roadside_Wildfire_Computer_Vision_YOLO_SAM3_4h_Colab.ipynb)
 - [H3 wildfire MVP README](h3_wildfire/README.md)
-- [H3 architecture, workflow diagram and review-driven changes](h3_wildfire/docs/architecture.md)
+- [H3 architecture — plain-language guide (risk and spread branches)](h3_wildfire/docs/architecture.md)
 - [Independent multi-model review notes](h3_wildfire/docs/review_notes.md)
 - [INPE fire ingestion notes](h3_wildfire/docs/fire_ingest_notes.md)
 - [Reference-label validation](h3_wildfire/docs/reference_label_validation.md)

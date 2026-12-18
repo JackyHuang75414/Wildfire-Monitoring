@@ -344,8 +344,9 @@ committed.
   splits, sources and paths.
 - [`src/h3wildfire/`](src/h3wildfire/) — grid, fire ingestion, reference labels,
   weather, static features, history/feature store, modeling, report and mapping.
-- [`docs/architecture.md`](docs/architecture.md) — workflow diagram, feature
-  groups, validation design, limitations and next steps.
+- [`docs/architecture.md`](docs/architecture.md) — plain-language guide to the
+  current architecture: the two branches (risk and spread), time split, seven
+  experts, fixed meta, BridgeNet, demo flow, limitations and glossary.
 - [`docs/review_notes.md`](docs/review_notes.md) — independent review summary
   from four external models and the changes made in response.
 - [`docs/fire_ingest_notes.md`](docs/fire_ingest_notes.md) — source/labels

@@ -3,8 +3,8 @@
 This document is the end-to-end reference for the Phase-2 feasibility prototype.
 It complements the detailed method/results notes in
 [`bridge_notes.md`](bridge_notes.md), [`spread_notes.md`](spread_notes.md) and
-[`demo_notes.md`](demo_notes.md), and the Phase-1 baseline in
-[`architecture.md`](architecture.md).
+[`demo_notes.md`](demo_notes.md), and the plain-language overview in
+[`architecture.md`](architecture.md) (with Phase-1 history in its appendix).
 
 **One-line summary:** keep the seven Phase-1 specialists frozen; learn a
 context-dependent bridge over their logits plus four same-level cross-domain
